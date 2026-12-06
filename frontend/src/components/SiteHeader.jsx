@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { FiAward, FiBriefcase, FiCheckCircle, FiClipboard, FiDollarSign, FiFileText, FiMap, FiMenu, FiMoon, FiSun, FiX } from 'react-icons/fi';
+import { FiAward, FiBriefcase, FiCheckCircle, FiClipboard, FiDollarSign, FiFileText, FiMap, FiMenu, FiMoon, FiSun, FiTrendingUp, FiX } from 'react-icons/fi';
 import { NAV_GROUPS, MENU_LINKS, activeNavItem, currentPageLabel } from '../utils/navigation.js';
 import './SiteHeader.css';
 import { prefetchRoute } from '../utils/prefetch';
 
-const ICONS = { '/': FiDollarSign, '/perm': FiFileText, '/h1b': FiClipboard, '/h1b-approvals': FiCheckCircle, '/i140': FiAward, '/employers': FiBriefcase, '/map': FiMap };
+const ICONS = { '/': FiDollarSign, '/perm': FiFileText, '/h1b': FiClipboard, '/h1b-approvals': FiCheckCircle, '/i140': FiAward, '/employers': FiBriefcase, '/map': FiMap, '/wages': FiTrendingUp };
 // Must match the small-screen breakpoint in SiteHeader.css.
 const COMPACT_QUERY = '(max-width: 720px)';
 

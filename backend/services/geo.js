@@ -35,6 +35,16 @@ const fields = {
 const WAGE_BIN = 2000, LAST_BIN = 500, MIN_ANNUAL = 10000, MAX_ANNUAL = 2000000;
 const UNIT_FACTORS = [[['ye', 'yr'], 1], [['ho', 'hr'], 2080], [['we', 'wk'], 52], [['bi'], 26], [['mo', 'mt'], 12]];
 
+// The same yearly conversion in JavaScript, for one reported wage: null when the
+// value or its pay period is missing or not recognized.
+function annualize(value, unit) {
+    const number = typeof value === 'number' ? value : Number(String(value ?? '').replace(/[$,\s]/g, ''));
+    if (value == null || value === '' || !Number.isFinite(number) || number <= 0) return null;
+    const prefix = String(unit ?? '').trim().toLowerCase().slice(0, 2);
+    const factor = UNIT_FACTORS.find(([units]) => units.includes(prefix))?.[1];
+    return factor ? number * factor : null;
+}
+
 // First non-empty string (or number, e.g. a ZIP stored as 2134) among fields.
 function textExpression(names) {
     return names.reduceRight((fallback, name) => ({ $cond: [
@@ -236,4 +246,4 @@ function median(bins) {
 }
 
 module.exports = { fields, metros, states, counties, zipPlace, localCityKey, CityPlaces, locateLocal, titleCase, textExpression, wageBinExpression, cellProjection, stateCode, stateValues, zipCode,
-    metroForZip, occupationCode, occupationTitle, wageLevel, CityMetros, locate, histogram, median, WAGE_BIN, LAST_BIN };
+    metroForZip, occupationCode, occupationTitle, wageLevel, CityMetros, locate, histogram, median, annualize, WAGE_BIN, LAST_BIN };

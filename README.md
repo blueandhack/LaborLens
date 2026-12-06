@@ -49,6 +49,7 @@
 | **Worksite map** | `/map` | Filings by state, metro, county, city and ZIP, with pan and zoom |
 | **USCIS H-1B decisions** | `/h1b-approvals` | Initial and continuing approvals and denials from the USCIS H-1B Employer Data Hub |
 | **I-140 statistics** | `/i140` | National USCIS Form I-140 counts |
+| **Wage levels** | `/wages` | OFLC Level I–IV prevailing wages by occupation and area, the level a salary meets, and H-1B lottery entries; each case page places its wages on these levels |
 | **Insights** | on each search | Calendar-year trends and outcome shares for any filter set |
 | **Administration** | `/admin/data` | Admin-only uploads, automatic import status, coverage grid and validation reports |
 
@@ -63,6 +64,7 @@
 All case data comes from public U.S. government disclosures:
 
 - [DOL OFLC performance data](https://www.dol.gov/agencies/eta/foreign-labor/performance) — PWD, PERM and H-1B LCA disclosure files
+- [DOL OFLC wage data (FLAG)](https://flag.dol.gov/wage-data/wage-data-downloads) — Level I–IV prevailing wage tables, 2021-22 onward
 - [USCIS H-1B Employer Data Hub](https://www.uscis.gov/tools/reports-and-studies/h-1b-employer-data-hub) — H-1B petition decisions
 - [USCIS Immigration and Citizenship Data](https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data) — I-140 statistics
 
@@ -200,6 +202,7 @@ Optional encrypted backups and isolated restore testing are covered in the [Goog
 | H-1B LCA data and coverage | [docs/h1b-data.md](docs/h1b-data.md) |
 | USCIS H-1B petition decisions | [docs/uscis-h1b.md](docs/uscis-h1b.md) |
 | USCIS I-140 statistics | [docs/i140.md](docs/i140.md) |
+| OFLC prevailing wage levels | [docs/oflc-wages.md](docs/oflc-wages.md) |
 | Employer identities | [docs/employers.md](docs/employers.md) |
 | Worksite map | [docs/map.md](docs/map.md) |
 | Search insights | [docs/search-insights.md](docs/search-insights.md) |

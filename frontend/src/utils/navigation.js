@@ -21,6 +21,7 @@ export const NAV_GROUPS = [
     items: [
       { to: '/employers', label: 'Employers', description: 'One profile across every program', prefix: true },
       { to: '/map', label: 'Map', description: 'Filings by state, county and city' },
+      { to: '/wages', label: 'Wage levels', description: 'OFLC Level I–IV prevailing wages by occupation and area' },
     ],
   },
 ];

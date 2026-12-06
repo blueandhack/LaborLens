@@ -9,7 +9,7 @@ const SITE_ENTITIES = [
   { '@type': 'WebSite', '@id': `${SITE_ORIGIN}/#website`, url: SITE_ORIGIN + '/', name: SITE_NAME, alternateName: ['Labor Lens', 'laborlens.fyi'], publisher: { '@id': `${SITE_ORIGIN}/#organization` } },
   { '@type': 'Organization', '@id': `${SITE_ORIGIN}/#organization`, name: SITE_NAME, url: SITE_ORIGIN + '/', logo: SITE_ORIGIN + '/icon.png', sameAs: ['https://github.com/blueandhack/LaborLens'] },
 ];
-export const PUBLIC_PATHS = ['/', '/h1b', '/perm', '/h1b-approvals', '/i140', '/map', '/employers', '/data', '/privacy/', '/terms/'];
+export const PUBLIC_PATHS = ['/', '/h1b', '/perm', '/h1b-approvals', '/i140', '/map', '/wages', '/employers', '/data', '/privacy/', '/terms/'];
 export const SEARCH_RESULT_KEYS = ['company', 'employer', 'employerGroup', 'jobTitle', 'location', 'worksite', 'worksiteState', 'caseNumber', 'determinationYear', 'decisionYear', 'receivedYear', 'page', 'sort'];
 const searchPrograms = { '/': 'pwd', '/perm': 'perm', '/h1b': 'h1b' };
 const descriptions = {
@@ -25,10 +25,11 @@ export function getPageSEO(pathname, search = '') {
   const filtered = Boolean(program && SEARCH_RESULT_KEYS.some(key => params.get(key)) || path === '/employers' && ['q', 'sort', 'page'].some(key => params.get(key))
     || path === '/map' && ['program', 'year', 'occupation', 'metric', 'view'].some(key => params.get(key))
     || path === '/h1b-approvals' && ['from', 'to', 'fy', 'state', 'industry', 'q', 'sort', 'page', 'by', 'industries', 'states', 'employers', 'metric'].some(key => params.get(key))
-    || path === '/i140' && ['category', 'country', 'from', 'to', 'compare', 'metric'].some(key => params.get(key)));
+    || path === '/i140' && ['category', 'country', 'from', 'to', 'compare', 'metric'].some(key => params.get(key))
+    || path === '/wages' && ['soc', 'place', 'wage', 'unit', 'year', 'ladder'].some(key => params.get(key)));
   // The homepage leads with the brand so a search for the name finds it.
   const title = path === '/' && !filtered ? 'LaborLens: H-1B, PERM & Prevailing Wage Data Search' : program ? `${program === 'h1b' ? 'H1B Salary Database & LCA Search' : program === 'perm' ? 'PERM Database & Employer Case Search' : 'Prevailing Wage Determination Search'} | LaborLens`
-    : path === '/employers' ? 'Employer H1B, PERM & Wage Profiles | LaborLens' : path === '/map' ? 'H1B, PERM & Prevailing Wage Map by State and Metro | LaborLens' : path === '/h1b-approvals' ? 'H1B Approval & Denial Rates by Employer (USCIS Data) | LaborLens' : path === '/i140' ? 'I-140 Approval & Denial Rates, Pending Petitions and Visa Backlog | LaborLens' : path === '/data' ? 'DOL Data Sources & Methodology | LaborLens'
+    : path === '/employers' ? 'Employer H1B, PERM & Wage Profiles | LaborLens' : path === '/map' ? 'H1B, PERM & Prevailing Wage Map by State and Metro | LaborLens' : path === '/h1b-approvals' ? 'H1B Approval & Denial Rates by Employer (USCIS Data) | LaborLens' : path === '/i140' ? 'I-140 Approval & Denial Rates, Pending Petitions and Visa Backlog | LaborLens' : path === '/wages' ? 'Prevailing Wage Level Checker: OFLC Level I–IV Wages by Occupation & Area | LaborLens' : path === '/data' ? 'DOL Data Sources & Methodology | LaborLens'
       : ['/admin/data', '/import'].includes(path) ? 'Administration | LaborLens'
         : /^\/cases\/[a-f\d]{24}$/i.test(path) ? 'Case Disclosure | LaborLens' : 'Page Not Found | LaborLens';
   const description = path === '/' && !filtered
@@ -37,12 +38,14 @@ export function getPageSEO(pathname, search = '') {
     ? 'USCIS Form I-140 statistics: petitions received, approved, denied and pending by quarter and EB-1, EB-2, NIW and EB-3 category, outcomes by year filed, and approved petitions awaiting a visa.'
     : path === '/h1b-approvals'
     ? 'USCIS H-1B petition approvals and denials by fiscal year, employer, state and industry. Compare initial and continuing denial rates from the H-1B Employer Data Hub.'
+    : path === '/wages'
+    ? 'Check which OFLC prevailing wage level (I–IV) a salary meets for any occupation and worksite, what that means for H-1B lottery entries, and how the levels changed by year and area.'
     : path === '/map'
     ? 'Map H-1B LCA, PERM, and prevailing wage filings by worksite state and metro area. Compare filing volume, filings per resident, median wages, and wage levels by occupation and year.'
     : path === '/data'
     ? 'Understand LaborLens H-1B, PERM, and prevailing wage data: DOL sources, historical coverage, reported wage periods, case dates, and validation.'
     : 'Research public U.S. Department of Labor H-1B LCA, PERM labor certification, and prevailing wage disclosure records with LaborLens.';
-  const indexable = Boolean((program || ['/data', '/employers', '/map', '/h1b-approvals', '/i140'].includes(path)) && !filtered);
+  const indexable = Boolean((program || ['/data', '/employers', '/map', '/wages', '/h1b-approvals', '/i140'].includes(path)) && !filtered);
   return {
     title, description, canonical: indexable ? SITE_ORIGIN + path : null,
     robots: indexable ? 'index, follow' : 'noindex, follow',
