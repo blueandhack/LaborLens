@@ -91,7 +91,7 @@ export function applyPageSEO(metadata) {
   };
   meta('name', 'description', metadata.description);
   meta('name', 'robots', metadata.robots);
-  for (const [key, value] of Object.entries({ 'og:type': 'website', 'og:site_name': SITE_NAME, 'og:title': metadata.title, 'og:description': metadata.description, 'og:image': SITE_ORIGIN + '/icon.png', 'twitter:card': 'summary', 'twitter:title': metadata.title, 'twitter:description': metadata.description })) meta(key.startsWith('og:') ? 'property' : 'name', key, value);
+  for (const [key, value] of Object.entries({ 'og:type': 'website', 'og:site_name': SITE_NAME, 'og:title': metadata.title, 'og:description': metadata.description, 'og:image': SITE_ORIGIN + '/og-image.png', 'og:image:width': '1200', 'og:image:height': '630', 'og:image:alt': 'LaborLens: H-1B, PERM and prevailing wage records', 'twitter:card': 'summary_large_image', 'twitter:title': metadata.title, 'twitter:description': metadata.description })) meta(key.startsWith('og:') ? 'property' : 'name', key, value);
   let canonical = document.head.querySelector('link[rel="canonical"]');
   if (metadata.canonical) {
     if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.append(canonical); }
