@@ -108,3 +108,17 @@
 .wage-reported { color: var(--text-secondary); font-size: 13px; }
 .wage-context-source { margin-top: 18px; }
 .wage-context-note { margin: 20px 0; }
+
+/* Occupation dropdown: an arrow button, grouped choices with sticky headings */
+.wage-combobox-field { position: relative; }
+.wage-combobox.is-dropdown input { padding-right: 44px; }
+.wage-combobox-toggle { position: absolute; top: 0; right: 0; bottom: 0; width: 44px; display: grid; place-items: center; border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; }
+.wage-combobox-toggle:hover { color: var(--text-primary); }
+.wage-combobox-toggle svg { width: 18px; height: 18px; transition: transform .15s; }
+.wage-combobox input[aria-expanded="true"] + .wage-combobox-toggle svg { transform: rotate(180deg); }
+.wage-combobox.is-dropdown .employer-suggestions > ul { max-height: min(440px, 60vh); padding-top: 0; }
+.wage-combobox .employer-suggestions ul ul { max-height: none; overflow: visible; padding: 0; }
+.wage-combobox-group { position: sticky; top: 0; z-index: 1; display: block; padding: 10px 12px 6px; background: var(--surface-elevated); border-bottom: 1px solid var(--border-color); color: var(--text-secondary); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.wage-combobox .employer-suggestions button { min-height: 44px; padding: 9px 12px; }
+.wage-combobox .employer-suggestions button.is-current strong::after { content: ' ✓'; color: var(--focus-ring); }
+@media (prefers-reduced-motion: reduce) { .wage-combobox-toggle svg { transition: none; } }

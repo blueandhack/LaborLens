@@ -1,13 +1,12 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FiMap, FiRefreshCw } from 'react-icons/fi';
+import { FiChevronDown, FiMap, FiRefreshCw } from 'react-icons/fi';
 import { getJSON } from '../utils/api';
 import { useJSON } from '../utils/useJSON';
 import { PageSkeleton } from './Loading';
 import { Segmented } from './Compare';
 import { LevelTable, WageLadder } from './WageLadder';
-import { FLAG_NOTES, GEO_LEVELS, LADDER_PHRASES, ROMAN, UNITS, compareURL, formatShort, formatYearly, levelMet, levelName, lookupURL, matchNotes, matchOccupations,
-  nextLevel, readWageState, toYearly, writeWageState } from '../utils/wageLevels';
+import { FLAG_NOTES, GEO_LEVELS, LADDER_PHRASES, ROMAN, UNITS, compareURL, formatShort, formatYearly, levelMet, levelName, lookupURL, matchNotes, nextLevel, occupationSections, readWageState, toYearly, writeWageState } from '../utils/wageLevels';
 import './UscisView.css';
 import './Employers.css';
 import './WageLevels.css';
@@ -19,32 +18,63 @@ const EXAMPLES = [
 ];
 const COMPARE_PAGE = 25;
 
-// A text box with a list of choices under it (the WAI-ARIA combobox pattern).
-function Combobox({ id, label, value, onChange, items, onSelect, status, hint, placeholder, render }) {
+// A text box with a list of choices under it (the WAI-ARIA combobox pattern). With
+// `browse`, the list opens on focus or with the arrow button even before typing, and
+// `sections` can group the choices under headings.
+function Combobox({ id, label, value, onChange, sections, onSelect, status, hint, placeholder, render, browse = false, current, keyOf }) {
   const listId = useId();
+  const input = useRef(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const visible = open && value.trim().length > 0 && (items.length > 0 || Boolean(status));
+  const items = useMemo(() => sections.flatMap(section => section.items), [sections]);
+  const visible = open && (browse || value.trim().length > 0) && (items.length > 0 || Boolean(status));
+  const optionId = index => `${listId}-${index}`;
+  const show = () => {
+    setOpen(true);
+    // Opening the full list starts at the current choice.
+    const index = current ? items.findIndex(item => keyOf(item) === current) : -1;
+    setActive(index);
+  };
+  useEffect(() => {
+    if (visible && active >= 0) document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' });
+  });
   const choose = item => { onSelect(item); setOpen(false); setActive(-1); };
-  return <div className="employer-autocomplete wage-combobox">
+  // Each section's first option number, so every option has a stable position.
+  const starts = sections.reduce((list, section, at) => [...list, at ? list[at - 1] + sections[at - 1].items.length : 0], []);
+  const option = (item, position) => <li role="presentation" key={keyOf(item)}><button type="button" role="option" id={optionId(position)} tabIndex={-1}
+    aria-selected={position === active} className={current && keyOf(item) === current ? 'is-current' : undefined}
+    onMouseDown={event => event.preventDefault()} onClick={() => choose(item)}>{render(item)}</button></li>;
+  return <div className={`employer-autocomplete wage-combobox${browse ? ' is-dropdown' : ''}`}>
     <label htmlFor={id}>{label}</label>
-    <input id={id} className="search-input" value={value} placeholder={placeholder} autoComplete="off" maxLength={120} spellCheck={false}
-      role="combobox" aria-autocomplete="list" aria-expanded={visible} aria-controls={listId}
-      aria-activedescendant={visible && active >= 0 && items[active] ? `${listId}-${active}` : undefined}
-      onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
-      onChange={event => { onChange(event.target.value); setActive(-1); setOpen(true); }}
-      onKeyDown={event => {
-        if (event.key === 'Escape') { setOpen(false); return; }
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          event.preventDefault(); setOpen(true);
-          setActive(index => items.length ? (index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length : -1);
-        } else if (event.key === 'Enter' && visible && items.length) { event.preventDefault(); choose(items[Math.max(0, active)]); }
-      }} />
+    <div className="wage-combobox-field">
+      <input ref={input} id={id} className="search-input" value={value} placeholder={placeholder} autoComplete="off" maxLength={120} spellCheck={false}
+        role="combobox" aria-autocomplete="list" aria-expanded={visible} aria-controls={listId}
+        aria-activedescendant={visible && active >= 0 && items[active] ? optionId(active) : undefined}
+        onFocus={event => { if (browse) event.target.select(); show(); }} onBlur={() => setOpen(false)}
+        onClick={() => { if (!open) show(); }}
+        onChange={event => { onChange(event.target.value); setActive(-1); setOpen(true); }}
+        onKeyDown={event => {
+          if (event.key === 'Escape') { setOpen(false); return; }
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (!open) { show(); return; }
+            setActive(position => items.length ? (position + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length : -1);
+          } else if (event.key === 'Enter' && visible && items.length) { event.preventDefault(); choose(items[Math.max(0, active)]); }
+        }} />
+      {browse && <button type="button" className="wage-combobox-toggle" tabIndex={-1} aria-label={visible ? `Close ${label.toLowerCase()} list` : `Show all ${label.toLowerCase()}s`}
+        onMouseDown={event => event.preventDefault()} onClick={() => { if (visible) setOpen(false); else { input.current?.focus(); show(); } }}>
+        <FiChevronDown aria-hidden="true" />
+      </button>}
+    </div>
     {hint && <small className="wage-field-hint">{hint}</small>}
     {visible && <div className="employer-suggestions">
       <ul id={listId} role="listbox" aria-label={label}>
-        {items.map((item, index) => <li role="presentation" key={item.id || item.soc}><button type="button" role="option" id={`${listId}-${index}`} tabIndex={-1}
-          aria-selected={index === active} onMouseDown={event => event.preventDefault()} onClick={() => choose(item)}>{render(item)}</button></li>)}
+        {sections.map((section, sectionIndex) => section.label
+          ? <li role="group" key={section.label} aria-labelledby={`${listId}-g${sectionIndex}`}>
+            <span className="wage-combobox-group" id={`${listId}-g${sectionIndex}`}>{section.label}</span>
+            <ul role="presentation">{section.items.map((item, at) => option(item, starts[sectionIndex] + at))}</ul>
+          </li>
+          : section.items.map((item, at) => option(item, starts[sectionIndex] + at)))}
       </ul>
       {!items.length && status && <p role="status">{status}</p>}
     </div>}
@@ -153,8 +183,9 @@ export default function WageLevelsView() {
   const shownOccupation = occupationText ?? (state.soc ? `${titleOf(state.soc) || ''} (${state.soc})`.trim() : '');
   const shownPlace = placeText ?? (lookup.data?.place?.id === state.place ? lookup.data.place.label : state.place ? state.place.replace(/^\w+:/, '') : '');
   const shownWage = wageText ?? (state.wage ? String(state.wage) : '');
-  const occupationItems = useMemo(() => occupations && occupationText ? matchOccupations(occupations, occupationText) : [], [occupations, occupationText]);
+  const occupationList = useMemo(() => occupationSections(occupations, occupationText), [occupations, occupationText]);
   const places = usePlaces(placeText || '', placeText != null);
+  const placeList = useMemo(() => [{ label: null, items: places.places }], [places.places]);
 
   const update = changes => setParams(writeWageState({ ...state, ...changes }), { replace: true });
   const applyExample = example => { setOccupationText(null); setPlaceText(null); setWageText(null); update({ ...example.state, unit: 'Year', year: '', ladder: 'alc' }); };
@@ -180,11 +211,12 @@ export default function WageLevelsView() {
     {intro}
     <form className="wage-form" aria-label="Wage level lookup" onSubmit={event => { event.preventDefault(); }}>
       <Combobox id="wage-occupation" label="Occupation" value={shownOccupation} placeholder="e.g. software developers or 15-1252"
-        onChange={setOccupationText} items={occupationItems} status={occupationText?.trim() ? 'No occupation matches. Try a shorter word or the SOC code.' : ''}
+        onChange={setOccupationText} sections={occupationList} status={occupationText?.trim() ? 'No occupation matches. Try a shorter word or the SOC code.' : ''}
+        browse current={state.soc} keyOf={item => item.soc}
         onSelect={item => { setOccupationText(null); update({ soc: item.soc }); }}
-        render={item => <><strong>{item.title}</strong><span>{item.soc}</span></>} hint="The SOC occupation on the filing." />
+        render={item => <><strong>{item.title}</strong><span>{item.soc}</span></>} hint="Choose from the list, or type a title or SOC code." />
       <Combobox id="wage-place" label="Worksite" value={shownPlace} placeholder="ZIP code, city or county"
-        onChange={setPlaceText} items={places.places} status={places.status}
+        onChange={setPlaceText} sections={placeList} status={places.status} keyOf={item => item.id}
         onSelect={item => { setPlaceText(null); update({ place: item.id }); }}
         render={item => <><strong>{item.label}</strong><span>{item.detail}</span></>} hint="A ZIP code picks the wage area exactly." />
       <div className="wage-amount">

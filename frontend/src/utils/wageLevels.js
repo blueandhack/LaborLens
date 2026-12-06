@@ -108,3 +108,35 @@ export function matchNotes({ occupation, area } = {}, requestedSoc) {
   if (area?.ambiguous) notes.push('this county is split between wage areas');
   return notes;
 }
+
+// SOC 2018 major groups, by the first two digits of the code.
+export const SOC_GROUPS = {
+  11: 'Management', 13: 'Business and financial operations', 15: 'Computer and mathematical', 17: 'Architecture and engineering',
+  19: 'Life, physical and social science', 21: 'Community and social service', 23: 'Legal', 25: 'Educational instruction and library',
+  27: 'Arts, design, entertainment, sports and media', 29: 'Healthcare practitioners and technical', 31: 'Healthcare support', 33: 'Protective service',
+  35: 'Food preparation and serving', 37: 'Building and grounds cleaning and maintenance', 39: 'Personal care and service', 41: 'Sales',
+  43: 'Office and administrative support', 45: 'Farming, fishing and forestry', 47: 'Construction and extraction', 49: 'Installation, maintenance and repair',
+  51: 'Production', 53: 'Transportation and material moving', 55: 'Military specific',
+};
+// Occupations that H-1B and PERM filings name most often, listed first in the dropdown.
+export const COMMON_OCCUPATIONS = ['15-1252', '15-1211', '15-1299', '15-2051', '15-1253', '15-1244', '15-1241', '15-1212', '11-3021', '13-2011',
+  '13-1111', '13-2051', '13-1161', '17-2141', '17-2072', '17-2061', '29-1141', '25-1071', '19-1042'];
+
+// The dropdown's sections: matches for typed text, or common occupations then every major group.
+export function occupationSections(list, query) {
+  if (!list) return [];
+  if (query?.trim()) return [{ label: null, items: matchOccupations(list, query, 60) }];
+  const items = list.map(([soc, title]) => ({ soc, title }));
+  const bySoc = new Map(items.map(item => [item.soc, item]));
+  const groups = new Map();
+  for (const item of [...items].sort((a, b) => a.title.localeCompare(b.title))) {
+    const code = item.soc.slice(0, 2);
+    if (!groups.has(code)) groups.set(code, []);
+    groups.get(code).push(item);
+  }
+  const common = COMMON_OCCUPATIONS.map(soc => bySoc.get(soc)).filter(Boolean);
+  return [
+    ...(common.length ? [{ label: 'Common on H-1B and PERM filings', items: common }] : []),
+    ...[...groups].sort(([a], [b]) => a.localeCompare(b)).map(([code, group]) => ({ label: `${code} · ${SOC_GROUPS[code] || 'Other'}`, items: group })),
+  ];
+}

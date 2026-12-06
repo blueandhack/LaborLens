@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkerPath, compareURL, formatShort, levelMet, levelName, lookupURL, matchNotes, matchOccupations, nextLevel, readWageState, toYearly, writeWageState } from '../src/utils/wageLevels.js';
+import { checkerPath, compareURL, formatShort, levelMet, levelName, lookupURL, matchNotes, matchOccupations, nextLevel, occupationSections, readWageState, toYearly, writeWageState } from '../src/utils/wageLevels.js';
 import { getPageSEO, PUBLIC_PATHS } from '../src/utils/seo.js';
 import { activeNavItem, currentPageLabel } from '../src/utils/navigation.js';
 
@@ -67,4 +67,15 @@ test('the wage checker is a public, indexed page; lookups are not indexed', () =
   assert.match(getPageSEO('/wages').title, /Wage Level/);
   assert.equal(activeNavItem('/wages').label, 'Wage levels');
   assert.equal(currentPageLabel('/wages/'), 'Wage levels');
+});
+
+test('the occupation dropdown lists common occupations, then every major group', () => {
+  const list = [['15-1252', 'Software Developers'], ['15-1211', 'Computer Systems Analysts'], ['29-1141', 'Registered Nurses'], ['11-1011', 'Chief Executives'], ['51-9199', 'Production Workers, All Other']];
+  const sections = occupationSections(list, '');
+  assert.deepEqual(sections.map(section => section.label), ['Common on H-1B and PERM filings', '11 · Management', '15 · Computer and mathematical', '29 · Healthcare practitioners and technical', '51 · Production']);
+  assert.deepEqual(sections[0].items.map(item => item.soc), ['15-1252', '15-1211', '29-1141']);
+  assert.deepEqual(sections[2].items.map(item => item.title), ['Computer Systems Analysts', 'Software Developers'], 'titles sorted within a group');
+  assert.equal(sections.slice(1).reduce((sum, section) => sum + section.items.length, 0), list.length, 'every occupation appears in its group');
+  assert.deepEqual(occupationSections(list, 'nurse'), [{ label: null, items: [{ soc: '29-1141', title: 'Registered Nurses' }] }]);
+  assert.deepEqual(occupationSections(undefined, ''), []);
 });
