@@ -50,7 +50,9 @@ test('geography matches counties despite accents and abbreviations, and keeps Ne
     const towns = wages.parseGeography(release({ towns: true }).geography, warnings);
     assert.deepEqual(towns.areas['71650'].towns, ['MA|cambridge', 'MA|newton']);
     assert.deepEqual(towns.areas['71650'].counties, []);
-    assert.equal(wages.fixText('AÃ±asco Municipio'), 'Añasco Municipio');
+    assert.equal(wages.placeKey('Añasco Municipio'), 'anasco municipio');
+    const garbled = require('../data/geo/counties.json').counties.filter(county => /[ÃÂ][\u0080-\u00bf]/.test(county.name));
+    assert.deepEqual(garbled, [], 'county names are UTF-8, not Latin-1 decoded');
     assert.equal(wages.placeKey('St. Albans town'), 'saint albans town');
 });
 

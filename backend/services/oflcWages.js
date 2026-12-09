@@ -38,11 +38,9 @@ const labelOf = wageYear => `${wageYear}-${String(wageYear + 1).slice(2)}`;
 // July 1 starts a wage year.
 const wageYearOf = date => date.getUTCMonth() >= 6 ? date.getUTCFullYear() : date.getUTCFullYear() - 1;
 
-// Some county names in data/geo/counties.json were decoded as Latin-1 ("AÃ±asco"); this restores them.
-const fixText = value => /[ÃÂ][\u0080-\u00bf]/.test(value) ? Buffer.from(value, 'latin1').toString('utf8') : value;
 // A place name compared without accents, punctuation, case or common abbreviations.
 function placeKey(value) {
-    return fixText(String(value ?? '')).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+    return String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
         .replace(/^st /, 'saint ').replace(/^ste /, 'sainte ').replace(/^ft /, 'fort ').replace(/^mt /, 'mount ');
 }
 const TOWN_SUFFIX = / (town|city|plantation|gore|grant|location|purchase|township|unorganized territory|unorganized)$/;
@@ -508,7 +506,7 @@ async function searchPlaces(db, query, { today = new Date() } = {}) {
     if (/^\d{5}$/.test(text)) {
         const place = geo.zipPlace(text);
         const county = place && geo.counties.get(place.county);
-        return county ? [{ id: `zip:${text}`, kind: 'zip', label: `ZIP ${text}`, detail: `${fixText(county.name)}, ${county.state}` }] : [];
+        return county ? [{ id: `zip:${text}`, kind: 'zip', label: `ZIP ${text}`, detail: `${county.name}, ${county.state}` }] : [];
     }
     const words = placeKey(text.replace(/,\s*([A-Za-z]{2})$/, ' $1')).split(' ').filter(Boolean);
     if (!words.length || words.join('').length < 2) return [];
@@ -520,7 +518,7 @@ async function searchPlaces(db, query, { today = new Date() } = {}) {
     const areas = Object.entries(index.areas).filter(([code, area]) => matches(`${area.name} ${area.states.join(' ')} ${code}`))
         .map(([code, area]) => ({ id: `area:${code}`, kind: 'area', label: area.name, detail: code.length === 5 ? `Metro wage area ${code}` : `Nonmetro wage area ${code}`, rank: rank(area.name) }));
     const counties = [...geo.counties.values()].filter(county => matches(`${county.name} ${county.state} ${geo.states.get(county.state)?.name || ''}`))
-        .map(county => ({ id: `county:${county.fips}`, kind: 'county', label: `${fixText(county.name)}, ${county.state}`, detail: 'County', rank: rank(county.name) }));
+        .map(county => ({ id: `county:${county.fips}`, kind: 'county', label: `${county.name}, ${county.state}`, detail: 'County', rank: rank(county.name) }));
     return [...areas, ...counties].sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label)).slice(0, 12).map(({ rank: _rank, ...item }) => item);
 }
 
@@ -545,7 +543,7 @@ async function lookupWages(db, { soc, place, year, today = new Date() }) {
     }
     const county = location.zip ? geo.counties.get(geo.zipPlace(location.zip)?.county) : location.county ? geo.counties.get(location.county) : null;
     const areaName = location.area && !main.area ? (await areaIndex(db, release)).areas[location.area]?.name : null;
-    const placeLabel = location.zip ? `ZIP ${location.zip}${county ? ` · ${fixText(county.name)}, ${county.state}` : ''}` : county ? `${fixText(county.name)}, ${county.state}` : main.area?.name || areaName || place;
+    const placeLabel = location.zip ? `ZIP ${location.zip}${county ? ` · ${county.name}, ${county.state}` : ''}` : county ? `${county.name}, ${county.state}` : main.area?.name || areaName || place;
     return { release: publicRelease(release), place: { id: place, label: placeLabel }, missing: main.missing || null, occupation: main.occupation || null, area: main.area || null,
         alc: ladderOut(main.alc), edc: ladderOut(main.edc), history };
 }
@@ -672,6 +670,6 @@ async function getWageStatus(db) {
 
 module.exports = {
     PAGE_URL, RELEASES, WAGES, AREAS, discoverReleases, readArchive, decodeText, csvRows, parseLadder, parseGeography, parseOccupations, parseAliases, importRelease, runWageImport,
-    ensureWageIndexes, listReleases, fixText, releaseFor, releaseOfYear, yearlyReleases, occupationIn, decodeCell, levelMet, matchLevel, resolveArea, tableYear, placeKey, townKey,
+    ensureWageIndexes, listReleases, releaseFor, releaseOfYear, yearlyReleases, occupationIn, decodeCell, levelMet, matchLevel, resolveArea, tableYear, placeKey, townKey,
     getWageMeta, searchPlaces, lookupWages, compareAreas, caseProjection, caseWageContext, getWageStatus, clearWageCache, parsePlace,
 };

@@ -103,6 +103,3 @@ inside the MongoDB pod.
   Virginia independent cities, older Alaska census areas and Puerto Rico barrios. They are logged
   as import warnings.
 - Area 11200 (Amherst, MA town-based years) has no main city that matches a current county.
-- `backend/data/geo/counties.json` stores some names as Latin-1 mojibake (for example
-  `AÃ±asco`). The wage import repairs these when it matches names, but the source file still
-  needs regenerating.

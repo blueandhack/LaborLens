@@ -190,7 +190,8 @@ const states = shapes.map(shape => {
 // Census 2023 cartographic boundaries (1:5,000,000) in the same Albers USA
 // coordinates as the state shapes, with more precision for close zooms.
 const countyFeatures = [];
-const shp = await shapefile.open(path.join(source, 'county/cb_2023_us_county_5m.shp'), path.join(source, 'county/cb_2023_us_county_5m.dbf'));
+// The Census DBF is UTF-8 (see its .cpg); the library would otherwise read it as Windows-1252.
+const shp = await shapefile.open(path.join(source, 'county/cb_2023_us_county_5m.shp'), path.join(source, 'county/cb_2023_us_county_5m.dbf'), { encoding: 'utf-8' });
 for (let next = await shp.read(); !next.done; next = await shp.read()) countyFeatures.push(next.value);
 const projectedPath = geoPath(projection).digits(2);
 const round2 = value => Math.round(value * 100) / 100;
