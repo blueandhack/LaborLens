@@ -88,9 +88,57 @@ actual selection rates by wage level, so the card says so. When a year's prelimi
 registrations are below DHS's assumption, the card adds that actual chances were probably
 higher. Replace the estimates if USCIS publishes rates by level.
 
+## Next year's odds estimator
+
+`/h1b-lottery-odds` estimates the chance of selection in the next lottery (FY 2028, expected
+March 2027) for a job: occupation (or a job title that suggests one), worksite, salary, whether
+the worker holds a qualifying U.S. master's, and optionally the employer. It is LaborLens's own
+model, not USCIS data, and the page says so at the top and bottom.
+
+**The model** (`frontend/src/utils/lotteryForecast.js`) follows the selection in 8 CFR
+214.2(h)(8)(iii) as amended in December 2025:
+
+- Each worker has one entry per wage level met (Level I one, IV four) and is selected at most
+  once. For a large pool that makes a worker with w entries selected with probability
+  1 − e^(−w·t), where t is set so the expected number selected equals the number USCIS selects.
+  DHS's table multiplies Level I's chance by the number of entries instead, which overstates
+  the higher levels and can pass 100% when the pool is small.
+- Two rounds: the regular cap (65,000) from everyone, then the advanced-degree exemption
+  (20,000) from the remaining workers with a U.S. master's or higher. Selections are split
+  between the rounds in proportion to the caps.
+- The pool's wage levels start from DHS's Table 12 (cap petitions by level, FY 2020–2024,
+  with and without a U.S. master's). Two numbers are then fitted to what USCIS said about
+  FY 2027 (`years.2027.preliminary`): the share of the pool with a U.S. master's, and a tilt
+  toward higher levels, until 17.7% of those selected are at Level I and 71.5% hold a U.S.
+  advanced degree. USCIS did not say how many it selected for FY 2027; the fit assumes
+  `forecast.calibration.selections`.
+- Three scenarios (`forecast.scenarios`) set registrations and selections for FY 2028; the
+  headline uses the central one, and the range runs from harder to easier. Readers can enter
+  their own numbers (`registrations`, `selections` in the URL).
+
+The salary's level comes from the current OFLC all-industry table (`/api/wages/lookup`), so a
+salary below Level I is entered as Level I, as the rule allows when another wage source supports it.
+
+**From the H-1B LCA disclosures:**
+
+- `GET /api/wages/titles?q=` returns the occupation codes on H-1B LCAs with that
+  exact job title, or titles starting with it, received in the last three fiscal years (at most
+  3,000 rows, through the job-title index).
+- `GET /api/wages/employer-pay?employer=<id>&soc=` returns percentiles (0, 5, …, 100) of the
+  yearly offered wage on an employer's certified LCAs for one occupation in the current and two
+  previous fiscal years (the newest 20,000 of its LCAs, through the employer index), plus the
+  prevailing-wage levels it reported. The page compares those wages with the reader's area.
+  At most two uncached reads run at once; results are cached for 12 hours.
+
+**Keeping it current.** Review `forecast` in `backend/data/h1b-lottery.json` when USCIS
+announces the FY 2028 registration (dates, fee), publishes FY 2027 selection counts (update
+`calibration.selections` and the scenarios), or when a fee rule changes. After the FY 2028
+selection, move the page to FY 2029: change `fiscalYear`, the timeline, the calibration year
+(and its `preliminary` facts) and the scenarios. Update `reviewed` each time.
+
 ## API
 
 `GET /api/uscis-h1b/lottery` returns `available`, `source` (URL, `checkedAt`, `changedAt`),
-`reviewed`, `methods`, `weightedEstimate`, and `years`. Each year has USCIS's counts (or nulls), the derived rates
+`reviewed`, `methods`, `weightedEstimate`, `forecast` (the estimator's assumptions), and `years`. Each year has USCIS's counts (or nulls), the derived rates
 (`selectionRate`, `multipleShare`, `eligibleChange`, `beneficiarySelectionRate`) and the
 hand-kept fields.

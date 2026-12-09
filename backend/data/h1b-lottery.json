@@ -129,5 +129,37 @@
         { "label": "USCIS: H-1B Cap Season", "url": "https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/h-1b-cap-season" }
       ]
     }
+  },
+  "forecast": {
+    "about": "Assumptions behind the FY 2028 lottery odds estimator (/h1b-lottery-odds). These are LaborLens's assumptions, not USCIS figures; see docs/h1b-lottery.md before changing them. The calibration also reads years.2027.preliminary.",
+    "fiscalYear": 2028,
+    "reviewed": "2026-12-09",
+    "status": "USCIS had not announced FY 2028 registration dates or the registration fee as of December 9, 2026.",
+    "timeline": [
+      { "when": "Early 2027", "what": "USCIS announces the registration period, at least 30 days before it opens." },
+      { "when": "March 2027 (expected)", "what": "Employers register each worker online; the period lasts at least 14 days. The FY 2027 fee was $215 per registration." },
+      { "when": "By March 31, 2027 (expected)", "what": "USCIS runs the weighted selection and tells employers who was selected." },
+      { "when": "April 1, 2027", "what": "Employers of selected workers may file petitions, for at least 90 days." },
+      { "when": "October 1, 2027", "what": "FY 2028 begins: the earliest start date for cap H-1B employment." }
+    ],
+    "caps": { "regular": 65000, "advanced": 20000 },
+    "beneficiariesPerRegistration": { "value": 0.9855, "basis": "FY 2026: about 339,000 workers for 343,981 eligible registrations." },
+    "calibration": { "fiscalYear": 2027, "selections": 110000 },
+    "levelMix": {
+      "advanced": [17351, 24201, 5171, 1799],
+      "other": [9254, 28238, 6052, 2834],
+      "note": "Cap-subject H-1B petitions by wage level, FY 2020–2024 average, for workers with and without a U.S. master's or higher degree.",
+      "source": { "label": "DHS proposed rule, 90 FR 45986 (Sept. 24, 2025), Table 12", "url": "https://www.govinfo.gov/content/pkg/FR-2025-09-24/html/2025-18473.htm" }
+    },
+    "scenarios": [
+      { "key": "harder", "label": "Harder", "registrations": 275000, "selections": 105000, "why": "Registrations recover about halfway to FY 2026's 343,981, and USCIS selects fewer people because more of those selected go on to file." },
+      { "key": "central", "label": "Central", "registrations": 211600, "selections": 110000, "why": "As many registrations as FY 2027. USCIS selected 118,660 people for FY 2026; we assume fewer because a larger share of those selected now file." },
+      { "key": "easier", "label": "Easier", "registrations": 170000, "selections": 115000, "why": "Registrations fall by another fifth, for example if the proposed fee on cap petitions takes effect or employers stop registering Level I jobs." }
+    ],
+    "changes": [
+      { "title": "A proposed $103,265 fee on cap petitions", "text": "DHS proposed a $103,265 fee on every H-1B cap-subject petition, including the master's cap, on top of other fees. It had not been finalized as of December 9, 2026. If it takes effect before the FY 2028 filing season, far fewer employers would likely register, which would raise the odds for those who still do.", "source": { "label": "DHS proposed rule, 91 FR 54817 (Aug. 25, 2026)", "url": "https://www.govinfo.gov/content/pkg/FR-2026-08-25/html/2026-17324.htm" }},
+      { "title": "The $100,000 payment for workers abroad", "text": "A September 2025 proclamation requires a $100,000 payment for certain new H-1B petitions for workers outside the United States; a September 2026 proclamation extended it to September 21, 2027. A federal court vacated USCIS's policy carrying it out in June 2026, and the government's appeal was pending when last checked. It mostly affects registrations for workers abroad.", "source": { "label": "Yale OISS, Sept. 23, 2026", "url": "https://oiss.yale.edu/news/presidential-proclamation-extends-h-1b-100000-fee-policy-fee-remains-blocked-by-court-order" }},
+      { "title": "Employers raising offers", "text": "Now that the weights are known, some employers may raise offers to reach a higher level. If many do, the pool shifts upward and every level's chance falls a little; the estimate assumes the FY 2027 mix of levels." }
+    ]
   }
 }

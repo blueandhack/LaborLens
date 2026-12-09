@@ -33,14 +33,14 @@ function page(path, metadata = getPageSEO(path), body = render(path)) {
 }
 
 await mkdir(new URL('seo/', dist), { recursive: true });
-for (const [path, file] of [['/', 'pwd'], ['/h1b', 'h1b'], ['/perm', 'perm'], ['/data', 'data'], ['/employers', 'employers'], ['/map', 'map'], ['/h1b-approvals', 'h1b-approvals'], ['/i140', 'i140'], ['/wages', 'wages'], ['/h1b-lottery', 'h1b-lottery']]) {
+for (const [path, file] of [['/', 'pwd'], ['/h1b', 'h1b'], ['/perm', 'perm'], ['/data', 'data'], ['/employers', 'employers'], ['/map', 'map'], ['/h1b-approvals', 'h1b-approvals'], ['/i140', 'i140'], ['/wages', 'wages'], ['/h1b-lottery', 'h1b-lottery'], ['/h1b-lottery-odds', 'h1b-lottery-odds']]) {
   const html = page(path);
   await writeFile(new URL(`seo/${file}.html`, dist), html);
   if (path === '/') await writeFile(new URL('index.html', dist), html);
-  if (['/data', '/employers', '/map', '/wages', '/h1b-lottery', '/h1b-approvals', '/i140'].includes(path)) continue;
+  if (['/data', '/employers', '/map', '/wages', '/h1b-lottery', '/h1b-lottery-odds', '/h1b-approvals', '/i140'].includes(path)) continue;
   await writeFile(new URL(`seo/${file}-filtered.html`, dist), page(path, getPageSEO(path, '?company=filtered')));
 }
 await writeFile(new URL('seo/admin.html', dist), page('/admin/data', getPageSEO('/admin/data'), ''));
 await writeFile(new URL('app.html', dist), page('/cases/' + '0'.repeat(24), getPageSEO('/cases/' + '0'.repeat(24)), ''));
 await writeFile(new URL('404.html', dist), page('/not-found'));
-console.log('Pre-rendered ten public pages, filtered search shells, employer SSR template, admin metadata, case shell, and 404 page.');
+console.log('Pre-rendered eleven public pages, filtered search shells, employer SSR template, admin metadata, case shell, and 404 page.');

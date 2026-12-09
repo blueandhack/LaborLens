@@ -1,7 +1,7 @@
 /* ─── Site header ───
    One navigation list, three layouts:
-   wide (> 1180px)   brand and grouped tabs on one row
-   medium (721–1180) brand row, then the grouped tabs on their own row
+   wide (> 1320px)   brand and grouped tabs on one row (tighter tabs up to 1480px)
+   medium (721–1320) brand row, then the grouped tabs on their own row
    small (≤ 720px)   a sticky bar that names the current page; the tabs open as a sheet */
 .site-header {
   display: flex;
@@ -95,8 +95,14 @@
 .site-menu-footer { display: flex; }
 .theme-toggle { gap: 8px; height: 36px; min-width: 36px; }
 
+@media (max-width: 1480px) {
+  .site-header { gap: 16px; }
+  .site-nav { gap: 6px; }
+  .nav-link { padding-inline: 9px; letter-spacing: 0.03em; }
+}
+
 /* ─── Medium screens ─── */
-@media (max-width: 1180px) {
+@media (max-width: 1320px) {
   .site-header {
     flex-direction: column;
     align-items: stretch;

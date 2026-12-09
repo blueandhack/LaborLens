@@ -36,7 +36,7 @@ export default function LotteryOdds({ level, subject = 'this filing' }) {
     <p className="wage-reported">
       {fewer ? `${fyLabel(weightedYear.fiscalYear)}, the first weighted lottery, drew about ${weightedYear.preliminary.registrations.toLocaleString('en-US')} registrations, fewer than the ${estimate.registrations.toLocaleString('en-US')} DHS assumed, so actual chances were probably higher at every level. ` : ''}
       USCIS has not published selection rates by wage level.{latestOfficial ? ` In ${fyLabel(latestOfficial.fiscalYear)}, the last year USCIS has counted, it selected ${formatRate(latestOfficial.selectionRate)} of eligible registrations.` : ''}{' '}
-      <Link to="/h1b-lottery">H-1B lottery results by year</Link> · <a href={estimate.source.url} target="_blank" rel="noreferrer">{estimate.source.label}</a>
+      <Link to="/h1b-lottery-odds">Estimate next year’s odds</Link> · <Link to="/h1b-lottery">H-1B lottery results by year</Link> · <a href={estimate.source.url} target="_blank" rel="noreferrer">{estimate.source.label}</a>
     </p>
   </div>;
 }

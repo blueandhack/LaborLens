@@ -19,6 +19,7 @@ const ROUTES = {
   '/i140': () => ['/api/i140'],
   '/wages': () => ['/api/wages/meta'],
   '/h1b-lottery': () => ['/api/uscis-h1b/lottery'],
+  '/h1b-lottery-odds': () => ['/api/uscis-h1b/lottery', '/api/wages/meta'],
 };
 
 const started = new Map(); // path → time, so repeated hovers do not refetch

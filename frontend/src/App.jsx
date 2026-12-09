@@ -12,6 +12,7 @@ import MapView from './components/MapView';
 import UscisView from './components/UscisView';
 import I140View from './components/I140View';
 import H1bLotteryView from './components/H1bLotteryView';
+import LotteryForecastView from './components/LotteryForecastView';
 import WageLevelsView from './components/WageLevelsView';
 import PageSEO from './components/PageSEO';
 import SiteHeader from './components/SiteHeader';
@@ -68,6 +69,7 @@ function App(props) {
             <Route path="/h1b-approvals" element={<UscisView />} />
             <Route path="/i140" element={<I140View />} />
             <Route path="/h1b-lottery" element={<H1bLotteryView />} />
+            <Route path="/h1b-lottery-odds" element={<LotteryForecastView />} />
             <Route path="/wages" element={<WageLevelsView />} />
             <Route path="/employers" element={<EmployersView initialEmployers={props.initialEmployers} />} />
             <Route path="/employers/:slug" element={<EmployerProfile initialProfile={props.initialEmployer} />} />

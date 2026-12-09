@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const models = require('../models/programModels');
 const { getWageMeta, searchPlaces, lookupWages, compareAreas, caseProjection, caseWageContext } = require('../services/oflcWages');
+const { titleOccupations, employerPay } = require('../services/lotteryInputs');
 
 // Public reads of the OFLC wage tables, and the wage context shown on case pages.
 function createWageRoutes({ db }) {
@@ -20,6 +21,9 @@ function createWageRoutes({ db }) {
     router.get('/places', (req, res) => send(res, 600)(searchPlaces(db(), text(req.query.q))));
     router.get('/lookup', (req, res) => send(res, 600)(lookupWages(db(), { soc: text(req.query.soc), place: text(req.query.place), year: text(req.query.year) })));
     router.get('/compare', (req, res) => send(res, 600)(compareAreas(db(), { soc: text(req.query.soc), year: text(req.query.year) })));
+    // Inputs for the H-1B lottery odds estimator, from the H-1B LCA disclosures.
+    router.get('/titles', (req, res) => send(res, 3600)(titleOccupations(db(), text(req.query.q))));
+    router.get('/employer-pay', (req, res) => send(res, 3600)(employerPay(db(), text(req.query.employer), text(req.query.soc))));
     router.get('/case/:id', async (req, res) => {
         if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.status(404).json({ error: 'Case not found' });
         return send(res, 300)((async () => {

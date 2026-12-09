@@ -57,7 +57,7 @@ function Pending({ year, latest }) {
         detail={year.capReached ? `${roundsLabel(year.rounds).toLowerCase()} of selection` : firstRound?.label} />
     </dl>
     {early && <p className="lottery-note">{early.note} <a href={early.source.url} target="_blank" rel="noreferrer">{early.source.label}<FiExternalLink aria-hidden="true" /></a></p>}
-    {year.method === 'weighted' && <p className="lottery-note"><Link to="/wages">Check which level an offer meets, and how many entries it would get <FiArrowRight aria-hidden="true" /></Link></p>}
+    {year.method === 'weighted' && <p className="lottery-note"><Link to="/wages">Check which level an offer meets, and how many entries it would get <FiArrowRight aria-hidden="true" /></Link> · <Link to="/h1b-lottery-odds">Estimate the FY2028 odds for a job <FiArrowRight aria-hidden="true" /></Link></p>}
   </section>;
 }
 
