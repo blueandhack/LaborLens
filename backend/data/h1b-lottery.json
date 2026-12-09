@@ -1,0 +1,124 @@
+{
+  "about": "Facts about each H-1B cap selection that USCIS announces only in alerts, not in its registration table. Edit by hand when USCIS announces a selection round or reaches the cap; see docs/h1b-lottery.md. Counts in the table (registrations, selections) come from the weekly import and are not repeated here.",
+  "reviewed": "2026-12-08",
+  "methods": {
+    "registration": "Random selection among registrations. An employer registered each worker once, but a worker with several employers had several registrations, each with its own chance.",
+    "beneficiary": "Random selection among unique beneficiaries (workers), identified by passport. A worker with several registrations has one chance; when chosen, every employer that registered them may file.",
+    "weighted": "Selection among unique beneficiaries weighted by OEWS wage level: a worker whose offer meets Level IV is entered four times, Level III three, Level II two and Level I once."
+  },
+  "years": {
+    "2021": {
+      "method": "registration",
+      "rounds": [
+        { "date": "2020-03", "label": "Initial selection" },
+        { "date": "2020-08-14", "label": "Second selection" }
+      ],
+      "notes": [
+        "The first year of electronic registration; until FY 2020, employers mailed complete petitions and USCIS ran the lottery on them."
+      ],
+      "sources": [
+        { "label": "USCIS: H-1B Electronic Registration Process", "url": "https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/h-1b-electronic-registration-process" }
+      ]
+    },
+    "2022": {
+      "method": "registration",
+      "rounds": [
+        { "date": "2021-03-30", "label": "Initial selection", "registrations": 87500 },
+        { "date": "2021-07-28", "label": "Second selection" },
+        { "date": "2021-11-19", "label": "Third selection" }
+      ],
+      "notes": [
+        "The only year with three selection rounds."
+      ],
+      "sources": [
+        { "label": "USCIS: FY 2022 H-1B Cap Season Updates", "url": "https://www.uscis.gov/archive/fy-2022-h-1b-cap-season-updates" },
+        { "label": "USCIS: Third Random Selection for FY 2022", "url": "https://www.uscis.gov/archive/uscis-conducts-third-random-selection-from-previously-submitted-fy-2022-h-1b-cap-registrations" }
+      ]
+    },
+    "2023": {
+      "method": "registration",
+      "rounds": [
+        { "date": "2022-03-29", "label": "Initial selection" }
+      ],
+      "notes": [
+        "No second round: the initial selection filled the cap."
+      ],
+      "sources": [
+        { "label": "USCIS: FY 2023 H-1B Cap Season Updates", "url": "https://www.uscis.gov/archive/fy-2023-h-1b-cap-season-updates" }
+      ]
+    },
+    "2024": {
+      "method": "registration",
+      "rounds": [
+        { "date": "2023-03-27", "label": "Initial selection" },
+        { "date": "2023-07-31", "label": "Second selection", "registrations": 77600 }
+      ],
+      "notes": [
+        "Registrations peaked: 408,891 eligible registrations were for workers registered by more than one employer, which led USCIS to select by worker from FY 2025."
+      ],
+      "sources": [
+        { "label": "USCIS: FY 2024 H-1B Cap Season Updates", "url": "https://www.uscis.gov/archive/fy-2024-h-1b-cap-season-updates" },
+        { "label": "USCIS: Second Random Selection Complete for FY 2024", "url": "https://www.uscis.gov/newsroom/alerts/second-random-selection-from-previously-submitted-registrations-complete-for-fy-2024-h-1b-cap" }
+      ]
+    },
+    "2025": {
+      "method": "beneficiary",
+      "rounds": [
+        { "date": "2024-03", "label": "Initial selection", "registrations": 120603 },
+        { "date": "2024-08-05", "label": "Second selection", "registrations": 14534, "beneficiaries": 13607 }
+      ],
+      "capReached": "2024-12-02",
+      "beneficiaries": 442000,
+      "employers": 52700,
+      "notes": [
+        "The first year USCIS selected workers rather than registrations."
+      ],
+      "sources": [
+        { "label": "USCIS: Reaches Fiscal Year 2025 H-1B Cap", "url": "https://www.uscis.gov/newsroom/alerts/uscis-reaches-fiscal-year-2025-h-1b-cap" }
+      ]
+    },
+    "2026": {
+      "method": "beneficiary",
+      "rounds": [
+        { "date": "2025-03-31", "label": "Initial selection", "registrations": 120141, "beneficiaries": 118660 }
+      ],
+      "capReached": "2025-07-18",
+      "beneficiaries": 339000,
+      "employers": 57600,
+      "selectedBeneficiaries": 118660,
+      "notes": [
+        "No second round: the initial selection filled the cap."
+      ],
+      "sources": [
+        { "label": "USCIS: FY 2026 Initial Selection Completed", "url": "https://www.uscis.gov/newsroom/alerts/fy-2026-h-1b-initial-registration-selection-process-completed" },
+        { "label": "USCIS: Reaches Fiscal Year 2026 H-1B Cap", "url": "https://www.uscis.gov/newsroom/alerts/uscis-reaches-fiscal-year-2026-h-1b-cap" }
+      ]
+    },
+    "2027": {
+      "method": "weighted",
+      "registration": { "from": "2026-03-04", "to": "2026-03-19" },
+      "rounds": [
+        { "date": "2026-03-31", "label": "Initial selection" }
+      ],
+      "capReached": "2026-07-17",
+      "preliminary": {
+        "registrations": 211600,
+        "selectedAdvancedDegreeShare": 0.715,
+        "selectedLevelIShare": 0.177,
+        "previousAdvancedDegreeShare": 0.57,
+        "published": "2026-05",
+        "note": "Preliminary figures USCIS shared in May 2026, as reported by SHRM.",
+        "source": { "label": "SHRM: USCIS Reaches FY 2027 H-1B Cap", "url": "https://www.shrm.org/topics-tools/news/talent-acquisition/uscis-reaches-fy2027-h1b-visa-cap" }
+      },
+      "notes": [
+        "The first weighted lottery, under the DHS rule effective February 27, 2026.",
+        "No second round: USCIS reached the cap from the initial selection."
+      ],
+      "sources": [
+        { "label": "USCIS: FY 2027 Initial Selection Completed", "url": "https://www.uscis.gov/newsroom/alerts/fy-2027-h-1b-initial-registration-selection-process-completed" },
+        { "label": "USCIS: Reaches Fiscal Year 2027 H-1B Cap", "url": "https://www.uscis.gov/newsroom/alerts/uscis-reaches-fiscal-year-2027-h-1b-cap" },
+        { "label": "USCIS: H-1B Cap Season", "url": "https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/h-1b-cap-season" }
+      ]
+    }
+  }
+}

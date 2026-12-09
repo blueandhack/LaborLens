@@ -264,6 +264,57 @@ spec:
                 cpu: "1"
                 memory: 768Mi
 ---
+# USCIS keeps one table of H-1B cap registrations and selections by fiscal year on its Electronic
+# Registration Process page and adds a row once a year's cap season is analysed. Weekly, read the page
+# (about 110 KB); an unchanged table only records the check. A page that no longer parses fails the
+# job and leaves the stored table in place.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: laborlens-h1b-lottery-refresh
+  namespace: laborlens
+spec:
+  schedule: "15 5 * * 1"
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            access-mongodb: "true"
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: skycat
+          containers:
+          - name: h1b-lottery
+            image: ghcr.io/blueandhack/laborlens-backend:3a89c611e8b9d6995739707342873d6589c6728b
+            imagePullPolicy: Always
+            command: ["node", "scripts/import-h1b-lottery.js"]
+            env:
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: laborlens-secrets
+                  key: mongodb-app-uri
+            - name: NODE_OPTIONS
+              value: "--max-old-space-size=96"
+            resources:
+              requests:
+                cpu: 20m
+                memory: 96Mi
+              limits:
+                cpu: 500m
+                memory: 256Mi
+---
 # USCIS updates the H-1B Employer Data Hub quarterly. Monthly, re-download the current and previous
 # fiscal years (about 100 MB each); a year whose download is unchanged is skipped.
 apiVersion: batch/v1

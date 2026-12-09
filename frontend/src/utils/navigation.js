@@ -12,6 +12,7 @@ export const NAV_GROUPS = [
   {
     id: 'uscis', label: 'USCIS', short: 'USCIS decisions',
     items: [
+      { to: '/h1b-lottery', label: 'H-1B lottery', description: 'Cap registrations and selection rates by year' },
       { to: '/h1b-approvals', label: 'H-1B approvals', description: 'Approval and denial rates by employer' },
       { to: '/i140', label: 'I-140', description: 'Green card petitions and the visa backlog' },
     ],

@@ -132,10 +132,11 @@ async function security(db, { blocked = [] } = {}) {
 }
 
 async function getAdminOverview(db, { blocked } = {}) {
-    const [datasets, uscisRecords, i140, database, collections, server, jobState, events, access] = await Promise.all([
+    const [datasets, uscisRecords, i140, lottery, database, collections, server, jobState, events, access] = await Promise.all([
         Promise.all(PROGRAMS.map(program => dataset(db, program))),
         quietly(db.collection('uscis_h1b').estimatedDocumentCount(), null),
         quietly(db.collection('uscis_i140').findOne({ _id: 'latest' }, { projection: { importedAt: 1, 'latest.fiscalYear': 1, 'latest.quarter': 1 }, maxTimeMS: 2000 })),
+        quietly(db.collection('uscis_h1b_lottery').findOne({ _id: 'registrations' }, { projection: { checkedAt: 1, changedAt: 1, 'years.fiscalYear': 1 }, maxTimeMS: 2000 })),
         databaseHealth(db),
         quietly(collectionSizes(db), []),
         serverHealth(),
@@ -144,6 +145,7 @@ async function getAdminOverview(db, { blocked } = {}) {
         security(db, { blocked }),
     ]);
     return { generatedAt: new Date(), datasets, uscis: { records: uscisRecords }, i140: i140 ? { importedAt: i140.importedAt || null, fiscalYear: i140.latest?.fiscalYear ?? null, quarter: i140.latest?.quarter ?? null } : null,
+        lottery: lottery ? { checkedAt: lottery.checkedAt || null, changedAt: lottery.changedAt || null, latestYear: lottery.years?.at(-1)?.fiscalYear ?? null } : null,
         database, collections, server, jobs: jobState, activity: events, security: access };
 }
 

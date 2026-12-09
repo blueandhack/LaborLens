@@ -1,6 +1,9 @@
 /* Outcome colors, the same in every statistics chart (validated for CVD separation on each theme). */
 :root { --stat-approved: #3987e5; --stat-denied: #d95926; --stat-pending: #199e70; }
 [data-theme="light"] { --stat-approved: #2a78d6; --stat-denied: #eb6834; --stat-pending: #1baf7a; }
+/* The remainder of a whole (for example registrations not selected): neutral, so the colored part leads. */
+:root { --stat-muted: #4f5d63; }
+[data-theme="light"] { --stat-muted: #bcc6ca; }
 /* Compared series take these slots in order (blue, orange, aqua, yellow; validated as a set on both surfaces). */
 :root { --stat-s1: var(--stat-approved); --stat-s2: var(--stat-denied); --stat-s3: var(--stat-pending); --stat-s4: #c98500; }
 [data-theme="light"] { --stat-s4: #eda100; }
@@ -18,6 +21,7 @@
 .stat-fill.tone-approved { fill: var(--stat-approved); }
 .stat-fill.tone-denied { fill: var(--stat-denied); }
 .stat-fill.tone-pending { fill: var(--stat-pending); }
+.stat-fill.tone-muted { fill: var(--stat-muted); }
 .stat-fill.is-incomplete { opacity: .55; }
 .is-muted .stat-fill { opacity: .35; }
 .stat-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
@@ -52,6 +56,7 @@
 .stat-swatch.tone-approved { background: var(--stat-approved); }
 .stat-swatch.tone-denied { background: var(--stat-denied); }
 .stat-swatch.tone-pending { background: var(--stat-pending); }
+.stat-swatch.tone-muted { background: var(--stat-muted); }
 .stat-swatch.is-incomplete { background: transparent; border: 2px dashed var(--text-secondary); }
 
 /* Compared series */

@@ -3,6 +3,7 @@ const multer = require('multer');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const { getUscisOverview, getUscisBreakdown, getUscisEmployerTrends, listUscisEmployers, parseUscisFile, parseUscisStream, importUscisRows, STATE_ID } = require('../services/uscisH1b');
+const { getLotteryOverview } = require('../services/h1bLottery');
 
 // A year of the hub's long CSV is about 100 MB, so uploads go to disk and are read as a stream.
 const upload = multer({ dest: '/tmp/uscis_uploads/', limits: {
@@ -35,6 +36,15 @@ function createUscisRoutes({ db, authMiddleware }) {
     router.get('/employers', respond(listUscisEmployers));
     router.get('/breakdown', respond(getUscisBreakdown));
     router.get('/compare', respond(getUscisEmployerTrends));
+    // Cap registrations and selections by fiscal year (one small document plus the hand-kept notes).
+    router.get('/lottery', async (req, res) => {
+        try {
+            res.set('Cache-Control', 'public, max-age=900').json(await getLotteryOverview(db()));
+        } catch (error) {
+            console.error('H-1B lottery data failed:', error.message);
+            res.status(503).set('Cache-Control', 'no-store').json({ error: 'H-1B lottery results are temporarily unavailable. Please try again.' });
+        }
+    });
 
     // An H-1B Employer Data Hub export (one or more complete fiscal years). The
     // file is checked before replying; the import then runs in the background.

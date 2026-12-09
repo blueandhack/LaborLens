@@ -200,7 +200,7 @@ export default function WageLevelsView() {
     <p className="section-kicker">DOL prevailing wages · OFLC wage levels</p>
     <h1>Which wage level is this salary?</h1>
     <p>Look up the Level I–IV prevailing wages the Department of Labor publishes for every occupation and wage area, and see which level a salary meets.
-      Since March 2026 the H-1B cap lottery gives each registration one to four entries by the wage level its offer meets, so the level now matters for the lottery as well as for H-1B and PERM filings.</p>
+      Since March 2026 the H-1B cap lottery gives each registration one to four entries by the wage level its offer meets, so the level now matters for the lottery as well as for H-1B and PERM filings. <Link to="/h1b-lottery">Past lottery results by year</Link>.</p>
   </header>;
 
   if (!meta.data) return <article className="uscis-page wage-page">{intro}{meta.error ? <div className="search-state" role="alert"><p>{meta.error}</p>

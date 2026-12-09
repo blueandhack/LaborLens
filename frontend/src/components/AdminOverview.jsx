@@ -176,6 +176,7 @@ export default function AdminOverview() {
             <div><dt>H-1B employer approvals</dt><dd>{formatCount(data.uscis?.records)} rows</dd></div>
             <div><dt>I-140 statistics</dt><dd>{data.i140 ? `FY${data.i140.fiscalYear} Q${data.i140.quarter}` : '—'}</dd></div>
             <div><dt>I-140 imported</dt><dd>{timeAgo(data.i140?.importedAt, now)}</dd></div>
+            <div><dt>H-1B lottery table</dt><dd>{data.lottery?.latestYear ? `through FY${data.lottery.latestYear}, checked ${timeAgo(data.lottery.checkedAt, now)}` : '—'}</dd></div>
             <div><dt>Last USCIS upload</dt><dd>{data.jobs.uscis ? `${data.jobs.uscis.state}${data.jobs.uscis.finishedAt ? ', ' + timeAgo(data.jobs.uscis.finishedAt, now) : ''}` : '—'}</dd></div>
           </dl>
         </article>

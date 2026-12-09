@@ -18,6 +18,7 @@ const ROUTES = {
   '/h1b-approvals': () => { const state = readUscisState(empty()); return [uscisOverviewURL(state), uscisEmployersURL(state), uscisBreakdownURL(state)]; },
   '/i140': () => ['/api/i140'],
   '/wages': () => ['/api/wages/meta'],
+  '/h1b-lottery': () => ['/api/uscis-h1b/lottery'],
 };
 
 const started = new Map(); // path → time, so repeated hovers do not refetch

@@ -47,6 +47,7 @@
 | **Case details** | `/cases/:id` | Wage and date summaries, grouped disclosure fields, original source values and alternate records |
 | **Employers** | `/employers` | Employer identities merged across programs by normalized name, FEIN and USCIS tax ID |
 | **Worksite map** | `/map` | Filings by state, metro, county, city and ZIP, with pan and zoom |
+| **H-1B lottery** | `/h1b-lottery` | USCIS cap registrations, selections and selection rates for each fiscal year since FY2021, with selection rounds and the FY2027 weighted lottery |
 | **USCIS H-1B decisions** | `/h1b-approvals` | Initial and continuing approvals and denials from the USCIS H-1B Employer Data Hub |
 | **I-140 statistics** | `/i140` | National USCIS Form I-140 counts |
 | **Wage levels** | `/wages` | OFLC Level I–IV prevailing wages by occupation and area, the level a salary meets, and H-1B lottery entries; each case page places its wages on these levels |
@@ -65,6 +66,7 @@ All case data comes from public U.S. government disclosures:
 
 - [DOL OFLC performance data](https://www.dol.gov/agencies/eta/foreign-labor/performance) — PWD, PERM and H-1B LCA disclosure files
 - [DOL OFLC wage data (FLAG)](https://flag.dol.gov/wage-data/wage-data-downloads) — Level I–IV prevailing wage tables, 2021-22 onward
+- [USCIS H-1B Electronic Registration Process](https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/h-1b-electronic-registration-process) — H-1B cap registrations and selections by fiscal year, FY2021 onward
 - [USCIS H-1B Employer Data Hub](https://www.uscis.gov/tools/reports-and-studies/h-1b-employer-data-hub) — H-1B petition decisions
 - [USCIS Immigration and Citizenship Data](https://www.uscis.gov/tools/reports-and-studies/immigration-and-citizenship-data) — I-140 statistics
 
@@ -203,6 +205,7 @@ Optional encrypted backups and isolated restore testing are covered in the [Goog
 | USCIS H-1B petition decisions | [docs/uscis-h1b.md](docs/uscis-h1b.md) |
 | USCIS I-140 statistics | [docs/i140.md](docs/i140.md) |
 | OFLC prevailing wage levels | [docs/oflc-wages.md](docs/oflc-wages.md) |
+| H-1B lottery results | [docs/h1b-lottery.md](docs/h1b-lottery.md) |
 | Employer identities | [docs/employers.md](docs/employers.md) |
 | Worksite map | [docs/map.md](docs/map.md) |
 | Search insights | [docs/search-insights.md](docs/search-insights.md) |

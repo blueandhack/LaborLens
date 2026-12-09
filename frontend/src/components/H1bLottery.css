@@ -1,0 +1,76 @@
+.lottery-page { max-width: 1500px; margin-inline: auto; min-width: 0; }
+.lottery-intro { padding-block: 8px 24px; max-width: 980px; }
+.lottery-intro h1 { font-size: clamp(30px, 3.2vw, 52px); line-height: 1.12; letter-spacing: -.035em; margin: 14px 0 18px; text-wrap: balance; }
+.lottery-intro > p:not(.section-kicker) { color: var(--text-secondary); line-height: 1.75; max-width: 80ch; }
+
+.lottery-page h2 { font-size: 20px; margin: 0; }
+.lottery-note { color: var(--text-secondary); font-size: 13px; line-height: 1.65; margin: 10px 0 0; max-width: 95ch; }
+.lottery-note a { color: var(--text-primary); display: inline-flex; align-items: center; gap: 4px; }
+.lottery-note svg { flex: none; }
+
+.lottery-latest { padding-block: 24px 8px; border-top: 1px solid var(--border-color-strong); }
+.lottery-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 18px 0 0; background: var(--border-color-strong); border: 1px solid var(--border-color-strong); border-radius: 8px; overflow: hidden; }
+.lottery-stat { background: var(--surface); padding: 16px 18px; display: grid; gap: 4px; align-content: start; }
+.lottery-stat dt { font-size: 12px; color: var(--text-secondary); }
+.lottery-stat dd { margin: 0; font-size: clamp(24px, 2.4vw, 34px); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+.lottery-stat small { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.lottery-stats.is-compact .lottery-stat dd { font-size: clamp(20px, 1.9vw, 26px); }
+
+.lottery-pending { margin-top: 28px; padding: 22px clamp(16px, 2.4vw, 28px) 24px; border: 1px solid var(--border-color-strong); border-left: 3px solid var(--accent-primary); border-radius: 8px; background: var(--surface); }
+.lottery-pending-head p:not(.section-kicker) { color: var(--text-secondary); line-height: 1.7; margin: 8px 0 0; max-width: 85ch; }
+.lottery-pending-head h2 { margin-top: 8px; }
+.lottery-pending .lottery-stats { background: var(--border-color); border-color: var(--border-color); }
+.lottery-pending .lottery-stat { background: var(--bg-primary); }
+
+.lottery-trends { padding-block: 32px 8px; }
+.lottery-trends .stat-legend { margin: 12px 0 14px; }
+.lottery-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 44px); }
+.lottery-tooltip { margin: 0; display: grid; gap: 4px; }
+.lottery-tooltip div { display: flex; justify-content: space-between; gap: 12px; }
+.lottery-tooltip dt { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+.lottery-tooltip dd { margin: 0; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+
+.lottery-table-section { padding-block: 32px 8px; }
+.lottery-table-scroll { overflow-x: auto; margin-top: 14px; }
+.lottery-table-scroll:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.lottery-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.lottery-table th, .lottery-table td { padding: 10px; border-bottom: 1px solid var(--border-color); text-align: right; font-variant-numeric: tabular-nums; font-weight: 400; white-space: nowrap; vertical-align: top; }
+.lottery-table thead th { font-size: 11px; color: var(--text-secondary); font-weight: 500; white-space: normal; min-width: 90px; vertical-align: bottom; }
+.lottery-table th:first-child { text-align: left; }
+.lottery-table tbody th { font-weight: 600; }
+.lottery-table small { display: block; color: var(--text-muted); font-size: 11px; font-weight: 400; margin-top: 2px; }
+
+.lottery-years { padding-block: 32px 8px; }
+.lottery-year-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; }
+.lottery-year { border: 1px solid var(--border-color-strong); border-radius: 8px; padding: 16px 18px; background: var(--surface); display: grid; gap: 10px; align-content: start; min-width: 0; }
+.lottery-year header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lottery-year h3 { font-size: 18px; margin: 0; }
+.lottery-method { font-size: 11px; font-weight: 500; letter-spacing: .02em; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border-color-strong); color: var(--text-secondary); }
+.lottery-method.is-beneficiary { border-color: var(--accent-primary); color: var(--text-primary); }
+.lottery-method.is-weighted { background: var(--accent-primary); border-color: var(--accent-primary); color: #0f1416; }
+.lottery-year-summary { margin: 0; font-size: 13px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.lottery-timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--border-color); display: grid; gap: 8px; }
+.lottery-timeline li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); font-size: 13px; }
+.lottery-timeline li::before { content: ""; position: absolute; left: -19px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--surface); border: 2px solid var(--accent-primary); }
+.lottery-timeline span { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--text-secondary); }
+.lottery-timeline strong { font-weight: 500; }
+.lottery-timeline small { color: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lottery-year-notes { margin: 0; padding-left: 18px; font-size: 13px; color: var(--text-secondary); line-height: 1.6; display: grid; gap: 4px; }
+.lottery-sources { margin: 0; font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+.lottery-sources a { color: var(--text-secondary); }
+
+.lottery-method-notes { padding-block: 32px 8px; border-top: 1px solid var(--border-color-strong); margin-top: 32px; max-width: 980px; }
+.lottery-method-notes h2 { margin-bottom: 12px; }
+.lottery-method-notes ul { margin: 0 0 14px; padding-left: 20px; display: grid; gap: 10px; color: var(--text-secondary); line-height: 1.65; font-size: 14px; }
+.lottery-method-notes strong { color: var(--text-primary); }
+.lottery-method-notes p { font-size: 13px; color: var(--text-secondary); }
+.lottery-method-notes a { color: var(--text-primary); }
+
+@media (max-width: 1000px) {
+  .lottery-charts { grid-template-columns: minmax(0, 1fr); }
+  .lottery-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .lottery-stats { grid-template-columns: minmax(0, 1fr); }
+  .lottery-year-list { grid-template-columns: minmax(0, 1fr); }
+}

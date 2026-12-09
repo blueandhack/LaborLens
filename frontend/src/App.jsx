@@ -11,6 +11,7 @@ import NotFound from './components/NotFound';
 import MapView from './components/MapView';
 import UscisView from './components/UscisView';
 import I140View from './components/I140View';
+import H1bLotteryView from './components/H1bLotteryView';
 import WageLevelsView from './components/WageLevelsView';
 import PageSEO from './components/PageSEO';
 import SiteHeader from './components/SiteHeader';
@@ -66,6 +67,7 @@ function App(props) {
             <Route path="/map" element={<MapView />} />
             <Route path="/h1b-approvals" element={<UscisView />} />
             <Route path="/i140" element={<I140View />} />
+            <Route path="/h1b-lottery" element={<H1bLotteryView />} />
             <Route path="/wages" element={<WageLevelsView />} />
             <Route path="/employers" element={<EmployersView initialEmployers={props.initialEmployers} />} />
             <Route path="/employers/:slug" element={<EmployerProfile initialProfile={props.initialEmployer} />} />
