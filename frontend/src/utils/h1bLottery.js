@@ -84,3 +84,11 @@ export function roundSummary(round) {
 export function roundsLabel(rounds = []) {
   return rounds.length ? ['', 'One round', 'Two rounds', 'Three rounds', 'Four rounds'][rounds.length] || `${rounds.length} rounds` : '—';
 }
+
+// A wage level's estimated chance against random selection, as DHS put it: "48% lower", "about the same", "107% higher".
+export function versusRandom(chance, random) {
+  if (!(chance > 0) || !(random > 0)) return '';
+  const change = chance / random - 1;
+  if (Math.abs(change) < 0.05) return 'about the same as';
+  return `${Math.round(Math.abs(change) * 100)}% ${change < 0 ? 'lower' : 'higher'} than`;
+}

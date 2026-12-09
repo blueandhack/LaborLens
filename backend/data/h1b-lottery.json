@@ -6,6 +6,15 @@
     "beneficiary": "Random selection among unique beneficiaries (workers), identified by passport. A worker with several registrations has one chance; when chosen, every employer that registered them may file.",
     "weighted": "Selection among unique beneficiaries weighted by OEWS wage level: a worker whose offer meets Level IV is entered four times, Level III three, Level II two and Level I once."
   },
+  "weightedEstimate": {
+    "levels": { "1": 0.1529, "2": 0.3058, "3": 0.4587, "4": 0.6116 },
+    "random": 0.2959,
+    "registrations": 320711,
+    "petitions": 94900,
+    "note": "DHS's estimate when it proposed the weighted selection, from 320,711 workers with eligible registrations and 94,900 petitions, with the regular cap and the advanced-degree exemption combined: Level I's chance is 94,900 divided by all entries, and each higher level has that chance times its number of entries. DHS repeated these figures in the final rule. USCIS has not published actual selection rates by wage level.",
+    "source": { "label": "DHS proposed rule, 90 FR 45986 (Sept. 24, 2025), Table 13", "url": "https://www.govinfo.gov/content/pkg/FR-2025-09-24/html/2025-18473.htm" },
+    "finalRule": { "label": "DHS final rule, 90 FR 60864 (Dec. 29, 2025)", "url": "https://www.govinfo.gov/content/pkg/FR-2025-12-29/html/2025-23853.htm" }
+  },
   "years": {
     "2021": {
       "method": "registration",

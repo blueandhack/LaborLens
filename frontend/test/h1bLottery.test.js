@@ -49,3 +49,12 @@ test('the lottery page is public, indexed and in the USCIS navigation', () => {
   assert.equal(activeNavItem('/h1b-lottery/').label, 'H-1B lottery');
   assert.equal(NAV_GROUPS.find(group => group.id === 'uscis').items.some(item => item.to === '/h1b-lottery'), true);
 });
+
+test('a level’s estimated chance reads against random selection the way DHS states it', async () => {
+  const { versusRandom } = await import('../src/utils/h1bLottery.js');
+  assert.equal(versusRandom(0.1529, 0.2959), '48% lower than');
+  assert.equal(versusRandom(0.3058, 0.2959), 'about the same as');
+  assert.equal(versusRandom(0.4587, 0.2959), '55% higher than');
+  assert.equal(versusRandom(0.6116, 0.2959), '107% higher than');
+  assert.equal(versusRandom(null, 0.2959), '');
+});

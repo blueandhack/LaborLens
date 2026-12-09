@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useJSON } from '../utils/useJSON';
 import { FLAG_NOTES, GEO_LEVELS, LADDERS, LADDER_PHRASES, ROMAN, checkerPath, formatYearly, levelName, matchNotes } from '../utils/wageLevels';
 import { LevelTable, WageLadder } from './WageLadder';
+import LotteryOdds from './LotteryOdds';
 import './WageLevels.css';
 
 const REASONS = {
@@ -63,6 +64,7 @@ export default function WageContext({ id, program }) {
           </li>}
         </ul>
       </div>
+      {program === 'h1b' && data.lotteryEntries != null && <LotteryOdds level={data.lotteryEntries} />}
     </> : <p className="source-note">{FLAG_NOTES[ladder?.flag] || 'DOL publishes no Level I–IV wages for this row.'}</p>}
     <p className="source-note wage-context-source">
       {GEO_LEVELS[ladder?.geoLevel] ? `${GEO_LEVELS[ladder.geoLevel]}. ` : ''}{ladder?.flag && FLAG_NOTES[ladder.flag] && ladder.yearly ? FLAG_NOTES[ladder.flag] + ' ' : ''}

@@ -6,6 +6,7 @@ import { useJSON } from '../utils/useJSON';
 import { PageSkeleton } from './Loading';
 import { Segmented } from './Compare';
 import { LevelTable, WageLadder } from './WageLadder';
+import LotteryOdds from './LotteryOdds';
 import { FLAG_NOTES, GEO_LEVELS, LADDER_PHRASES, ROMAN, UNITS, compareURL, formatShort, formatYearly, levelMet, levelName, lookupURL, matchNotes, nextLevel, occupationSections, readWageState, toYearly, writeWageState } from '../utils/wageLevels';
 import './UscisView.css';
 import './Employers.css';
@@ -269,6 +270,7 @@ export default function WageLevelsView() {
                 <LevelTable ladder={ladder} highlight={wageYearly ? levelMet(wageYearly, ladder.yearly) : undefined} />
               </div>
             </div>
+            {wageYearly && <LotteryOdds level={Math.max(1, levelMet(wageYearly, ladder.yearly))} subject="this wage" />}
             <ul className="wage-notes">
               {GEO_LEVELS[ladder.geoLevel] && <li>{GEO_LEVELS[ladder.geoLevel]}.</li>}
               {ladder.flag && FLAG_NOTES[ladder.flag] && <li>{FLAG_NOTES[ladder.flag]}</li>}

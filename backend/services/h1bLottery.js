@@ -165,6 +165,7 @@ async function getLotteryOverview(db) {
         source: { url: stored?.url || SOURCE_URL, checkedAt: stored?.checkedAt || null, changedAt: stored?.changedAt || null },
         reviewed: curated.reviewed,
         methods: curated.methods,
+        weightedEstimate: curated.weightedEstimate || null,
         years,
     };
 }

@@ -69,9 +69,28 @@ selected total.
 - **Before FY2021**, USCIS drew from mailed petitions, so those years counted petitions, not
   registrations, and are not shown.
 
+## Odds on case pages and in the wage checker
+
+The "Where this wage sits" card on an H-1B case page, and the wage level checker's result for an
+entered salary, count the lottery entries (one per wage level met) and show **H-1B lottery odds**: DHS's estimated chance of selection at each
+level under the weighted lottery, with the case's level marked, against the chance under random
+selection.
+
+The estimates come from Table 13 of the proposed rule (90 FR 45986, September 24, 2025), and
+the final rule repeats them. DHS assumed 320,711 workers with eligible registrations and 94,900
+petitions, with the regular cap and the advanced-degree exemption combined. Level I's chance
+is 94,900 divided by the total number of entries (15.29%). Levels II, III and IV are two, three
+and four times that (30.58%, 45.87%, 61.16%). Under random selection, every registration's
+chance was 29.59%.
+
+They are in `weightedEstimate` in `backend/data/h1b-lottery.json`. USCIS has not published
+actual selection rates by wage level, so the card says so. When a year's preliminary
+registrations are below DHS's assumption, the card adds that actual chances were probably
+higher. Replace the estimates if USCIS publishes rates by level.
+
 ## API
 
 `GET /api/uscis-h1b/lottery` returns `available`, `source` (URL, `checkedAt`, `changedAt`),
-`reviewed`, `methods`, and `years`. Each year has USCIS's counts (or nulls), the derived rates
+`reviewed`, `methods`, `weightedEstimate`, and `years`. Each year has USCIS's counts (or nulls), the derived rates
 (`selectionRate`, `multipleShare`, `eligibleChange`, `beneficiarySelectionRate`) and the
 hand-kept fields.

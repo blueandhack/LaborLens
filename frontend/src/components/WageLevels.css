@@ -122,3 +122,22 @@
 .wage-combobox .employer-suggestions button { min-height: 44px; padding: 9px 12px; }
 .wage-combobox .employer-suggestions button.is-current strong::after { content: ' ✓'; color: var(--focus-ring); }
 @media (prefers-reduced-motion: reduce) { .wage-combobox-toggle svg { transition: none; } }
+
+/* H-1B lottery odds on H-1B case pages. */
+.lottery-odds { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border-color); display: grid; gap: 10px; max-width: 760px; }
+.lottery-odds h3 { font-size: 15px; margin: 0; }
+.lottery-odds > p { margin: 0; font-size: 14px; line-height: 1.65; }
+.lottery-odds-bars { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.lottery-odds-bars li { display: grid; grid-template-columns: 72px minmax(0, 1fr) 128px; align-items: center; gap: 12px; font-size: 13px; color: var(--text-secondary); }
+.lottery-odds-bars li.is-current { color: var(--text-primary); font-weight: 600; }
+.lottery-odds-track { position: relative; height: 12px; border-radius: 3px; background: var(--input-bg); }
+.lottery-odds-track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--stat-muted, #4f5d63); }
+.lottery-odds-bars li.is-current .lottery-odds-track i { background: var(--accent-primary); }
+.lottery-odds-track b, .lottery-odds-key b { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px dashed var(--text-secondary); }
+.lottery-odds-value { font-variant-numeric: tabular-nums; }
+.lottery-odds-value em { font-style: normal; font-weight: 500; color: var(--accent-primary); font-size: 12px; }
+.lottery-odds-key { position: relative; padding-left: 14px; font-size: 12px !important; color: var(--text-secondary); }
+.lottery-odds-key b { left: 2px; top: 2px; bottom: 2px; }
+@media (max-width: 480px) {
+  .lottery-odds-bars li { grid-template-columns: 60px minmax(0, 1fr) 96px; gap: 8px; }
+}
