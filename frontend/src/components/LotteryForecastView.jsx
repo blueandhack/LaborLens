@@ -5,6 +5,8 @@ import { useJSON } from '../utils/useJSON';
 import { usePlaces } from '../utils/usePlaces';
 import { PageSkeleton } from './Loading';
 import { Combobox } from './WageInputs';
+import WagePreview from './WagePreview';
+import { isPreviewBaseline } from '../utils/wagePreview';
 import EmployerAutocomplete from './EmployerAutocomplete';
 import { fyLabel } from '../utils/uscisPresentation';
 import { LOTTERY_URL } from '../utils/h1bLottery';
@@ -356,6 +358,8 @@ export default function LotteryForecastView() {
     </section>
       : ready ? <>
         <Headline result={result} level={level} advanced={advanced} central={central} below={met === 0} forecast={forecast} />
+        {!lookup.loading && forecast.fiscalYear === 2028 && isPreviewBaseline(meta.data?.releases?.[0]) &&
+          <WagePreview release={lookup.data.release} current={ladder} salary={yearly} state={state} odds={central.odds} advanced={advanced} />}
         <section className="wage-section" aria-labelledby="forecast-levers-title">
           <h2 id="forecast-levers-title">What would change your odds</h2>
           <p className="uscis-note">{occupationTitle} <span className="mono">{state.soc}</span> in {areaName}, at {formatYearly(yearly)} a year: {met === 0 ? 'below Level I' : `Level ${ROMAN[met]}`}.</p>

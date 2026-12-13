@@ -5,6 +5,8 @@ import { useJSON } from '../utils/useJSON';
 import { PageSkeleton } from './Loading';
 import { Segmented } from './Compare';
 import { LevelTable, WageLadder } from './WageLadder';
+import WagePreview from './WagePreview';
+import { isPreviewBaseline } from '../utils/wagePreview';
 import LotteryOdds from './LotteryOdds';
 import { Combobox } from './WageInputs';
 import { usePlaces } from '../utils/usePlaces';
@@ -117,6 +119,7 @@ export default function WageLevelsView() {
   // A code missing from the chosen year still gets a heading.
   const occupation = result?.occupation || { soc: state.soc, title: titleOf(state.soc) || 'Occupation not in the OFLC tables' };
   const releases = meta.data?.releases || [];
+  const showPreview = isPreviewBaseline(releases[0]) && (!state.year || state.year === meta.data.current);
 
   const intro = <header className="uscis-intro">
     <p className="section-kicker">DOL prevailing wages · OFLC wage levels</p>
@@ -166,6 +169,8 @@ export default function WageLevelsView() {
         <li>Choose the occupation (SOC code) and the worksite. DOL groups places into about 530 wage areas.</li>
         <li>LaborLens shows the four OFLC wage levels for that pair, from the table in effect for the year you choose.</li>
         <li>Enter a salary to see which level it meets, how far it is from the next one, and how it compares in other areas.</li>
+        {showPreview &&
+          <li>Compare current wages with the 2027 preview. DOL has not yet published the revised wage tables.</li>}
       </ol>
     </div> : lookup.error ? <div className="search-state" role="alert"><p>{lookup.error}</p><button className="btn" type="button" onClick={lookup.retry}><FiRefreshCw aria-hidden="true" /> Try again</button></div>
       : !result ? <PageSkeleton label="Loading wage levels…" rows={4} />
@@ -191,6 +196,8 @@ export default function WageLevelsView() {
                 <LevelTable ladder={ladder} highlight={wageYearly ? levelMet(wageYearly, ladder.yearly) : undefined} />
               </div>
             </div>
+            {showPreview && !lookup.loading &&
+              <WagePreview release={result.release} current={ladder.yearly} salary={wageYearly} state={state} />}
             {wageYearly && <LotteryOdds level={Math.max(1, levelMet(wageYearly, ladder.yearly))} subject="this wage" />}
             <ul className="wage-notes">
               {GEO_LEVELS[ladder.geoLevel] && <li>{GEO_LEVELS[ladder.geoLevel]}.</li>}

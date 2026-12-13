@@ -3,8 +3,40 @@ import assert from 'node:assert/strict';
 import { checkerPath, compareURL, formatShort, levelMet, levelName, lookupURL, matchNotes, matchOccupations, nextLevel, occupationSections, readWageState, toYearly, writeWageState } from '../src/utils/wageLevels.js';
 import { getPageSEO, PUBLIC_PATHS } from '../src/utils/seo.js';
 import { activeNavItem, currentPageLabel } from '../src/utils/navigation.js';
+import { estimateWageLevels, isPreviewBaseline } from '../src/utils/wagePreview.js';
 
 const SAN_JOSE = [152796.8, 187075.2, 221374.4, 255652.8];
+
+test('the preview uses only the original July 2026 table', () => {
+  const release = { id: 'OFLC_Wages_2026-27', updatedOn: '2026-07-01' };
+  assert.equal(isPreviewBaseline(release), true);
+  assert.equal(isPreviewBaseline({ ...release, updatedOn: '2027-02-09' }), false);
+  assert.equal(isPreviewBaseline({ ...release, id: 'OFLC_Wages_2025-26' }), false);
+  assert.equal(isPreviewBaseline(null), false);
+});
+
+test('preview estimates the endpoints, divides the wage gap in thirds and keeps the original offer', () => {
+  const published = Object.freeze([...SAN_JOSE]);
+  const projected = estimateWageLevels(published);
+  // Independently fitted lognormal quantiles before rounding are $185,946 and $303,130.
+  assert.ok(Math.abs(projected[0] - 185946) < 100);
+  assert.ok(Math.abs(projected[3] - 303130) < 100);
+  const step = (projected[3] - projected[0]) / 3;
+  assert.ok(Math.abs(projected[1] - projected[0] - step) <= 100);
+  assert.ok(Math.abs(projected[3] - projected[2] - step) <= 100);
+  const salary = toYearly(100, 'Hour');
+  assert.equal(levelMet(salary, published), 2);
+  assert.equal(levelMet(salary, projected), 1);
+  assert.equal(levelMet(185000, projected), 0);
+  assert.equal(levelMet(320000, projected), 4);
+  assert.equal(levelMet(null, projected), null);
+});
+
+test('incomplete or invalid wage ladders cannot produce a preview', () => {
+  for (const levels of [null, [], [1, 2, 3], [0, 2, 3, 4], [1, 2, 3, Infinity], [1, 3, 2, 4], [2, 2, 2, 2]]) {
+    assert.equal(estimateWageLevels(levels), null);
+  }
+});
 
 test('reported wages convert to yearly figures', () => {
   assert.equal(toYearly(185000, 'Year'), 185000);

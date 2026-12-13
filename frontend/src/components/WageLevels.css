@@ -47,6 +47,11 @@
 .wage-links a { display: inline-flex; align-items: center; gap: 6px; color: var(--focus-ring); min-height: 36px; }
 .wage-section { border-top: 1px solid var(--border-color-strong); margin-top: 28px; padding-top: 26px; }
 .wage-section h2 { font-size: 20px; margin: 0 0 4px; }
+.wage-preview .wage-result-grid { margin-top: 18px; }
+.wage-preview .wage-verdict { --level-color: var(--accent-primary); }
+.wage-preview .wage-preview-level { font-size: 18px; font-weight: 600; line-height: 1.4; color: var(--text-primary); }
+.wage-preview a { color: var(--focus-ring); font-size: 14px; }
+.wage-preview .wage-description { margin-top: 10px; }
 .wage-section .uscis-table-scroll { margin-top: 14px; }
 .wage-section tr.is-selected th, .wage-section tr.is-selected td { background: var(--input-bg); }
 .wage-section .uscis-employer-table tbody th { min-width: 200px; }
