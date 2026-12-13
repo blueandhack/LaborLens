@@ -17,7 +17,7 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: frontend
-        image: ghcr.io/blueandhack/laborlens-frontend:745139f507740fd1bbde5b440c5690b6022b62b4
+        image: ghcr.io/blueandhack/laborlens-frontend:2fe3aac6efd5189cc1a0be0b9e980136f3600d09
         imagePullPolicy: Always
         ports:
         - containerPort: 80
