@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FiMap, FiRefreshCw } from 'react-icons/fi';
 import { useJSON } from '../utils/useJSON';
+import { resolvedWorksite, searchParams, track } from '../utils/analytics';
+import { useResultTracking } from '../utils/useResultTracking';
 import { PageSkeleton } from './Loading';
 import { Segmented } from './Compare';
 import { LevelTable, WageLadder } from './WageLadder';
@@ -120,6 +122,13 @@ export default function WageLevelsView() {
   const occupation = result?.occupation || { soc: state.soc, title: titleOf(state.soc) || 'Occupation not in the OFLC tables' };
   const releases = meta.data?.releases || [];
   const showPreview = isPreviewBaseline(releases[0]) && (!state.year || state.year === meta.data.current);
+  const inputs = state.soc && state.place ? JSON.stringify(state) : null;
+  useResultTracking(inputs, Boolean(meta.data?.current && result && !lookup.loading && wageText == null), () => {
+    track('search', searchParams('wages', {
+      jobTitle: titleOf(state.soc) || result.occupation?.title || state.soc,
+      worksite: resolvedWorksite(result), salary: wageYearly,
+    }, !result.missing && ladder?.yearly ? 1 : 0));
+  }, 500);
 
   const intro = <header className="uscis-intro">
     <p className="section-kicker">DOL prevailing wages · OFLC wage levels</p>

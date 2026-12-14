@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { FiAlertTriangle, FiArrowRight, FiExternalLink, FiRefreshCw, FiSearch } from 'react-icons/fi';
 import { useJSON } from '../utils/useJSON';
+import { oddsBand, resolvedWorksite, salaryBand, track } from '../utils/analytics';
+import { useResultTracking } from '../utils/useResultTracking';
 import { usePlaces } from '../utils/usePlaces';
 import { PageSkeleton } from './Loading';
 import { Combobox } from './WageInputs';
@@ -41,12 +43,16 @@ function Disclaimer({ forecast }) {
 function TitleHelper({ occupations, onPick }) {
   const id = useId();
   const [text, setText] = useState('');
-  const [query, setQuery] = useState('');
+  const [submission, setSubmission] = useState(null);
+  const query = submission?.query;
   const { data, error, loading } = useJSON(query ? `/api/wages/titles?q=${encodeURIComponent(query)}` : null, 'Job titles could not load. Please try again.');
   const titleOf = soc => occupations?.find(([code]) => code === soc)?.[1];
   const rows = (data?.occupations || []).filter(row => titleOf(row.soc));
+  useResultTracking(submission, !loading && Boolean(data && occupations), () => {
+    track('lottery_job_title_lookup', { job_title: query, result_count: rows.length });
+  });
   return <div className="forecast-title-helper">
-    <form role="search" onSubmit={event => { event.preventDefault(); setQuery(text.trim()); }}>
+    <form role="search" onSubmit={event => { event.preventDefault(); setSubmission({ query: text.trim() }); }}>
       <label htmlFor={id}>Not sure of the occupation? Start from a job title</label>
       <div className="forecast-title-row">
         <input id={id} className="search-input" value={text} maxLength={100} placeholder="e.g. software engineer" onChange={event => setText(event.target.value)} />
@@ -176,7 +182,9 @@ function DegreeLever({ level, advanced, central }) {
 function EmployerPay({ employer, soc, occupationTitle, ladder, advanced, central, areaName, onName }) {
   const { data, error, loading, retry } = useJSON(`/api/wages/employer-pay?${new URLSearchParams({ employer, soc })}`, 'Employer wages could not load.');
   const found = data?.employer?.name;
-  useEffect(() => { if (found) onName(found); }, [found, onName]);
+  useEffect(() => {
+    if (!loading) onName(previous => found || previous || '');
+  }, [loading, found, onName]);
   if (loading) return <div className="forecast-employer" role="status"><p>Reading this employer’s recent H-1B filings…</p></div>;
   if (error) return <div className="forecast-employer" role="alert"><p>{error} <button type="button" className="text-button" onClick={retry}>Try again</button></p></div>;
   if (!data?.found) return null;
@@ -261,16 +269,48 @@ export default function LotteryForecastView() {
   const [placeText, setPlaceText] = useState(null);
   const [wageText, setWageText] = useState(null);
   const [employerText, setEmployerText] = useState(null);
-  const [employerName, setEmployerName] = useState('');
+  const [employerName, setEmployerName] = useState(null);
   const places = usePlaces(placeText || '', placeText != null);
   const placeList = useMemo(() => [{ label: null, items: places.places }], [places.places]);
   const occupationList = useMemo(() => occupationSections(occupations, occupationText), [occupations, occupationText]);
-  const update = changes => setParams(writeOddsState({ ...state, ...changes }), { replace: true });
+  // Mark the history entry rather than comparing values. The same offer can
+  // be a genuine estimate, and refreshing an example should keep it excluded.
+  const example = useLocation().state?.lotteryExample;
+  const update = (changes, fromExample = false) => {
+    setParams(writeOddsState({ ...state, ...changes }), { replace: true, state: fromExample ? { lotteryExample: true } : null });
+  };
 
   const forecast = lottery.data?.forecast;
   const preliminary = lottery.data?.years?.find(year => year.fiscalYear === forecast?.calibration.fiscalYear)?.preliminary;
   const custom = state.registrations && state.selections ? { registrations: state.registrations, selections: state.selections } : null;
   const result = useMemo(() => forecast && preliminary ? forecastOdds(forecast, preliminary, custom) : null, [forecast, preliminary, custom?.registrations, custom?.selections]); // eslint-disable-line react-hooks/exhaustive-deps
+  const central = result?.custom || result?.scenarios.find(item => item.key === 'central');
+  const advanced = state.degree === 'us';
+  const ladder = lookup.data?.alc?.yearly || null;
+  const yearly = state.wage ? toYearly(state.wage, state.unit) : null;
+  const met = yearly && ladder ? levelMet(yearly, ladder) : null;
+  const level = met == null ? null : Math.max(1, met);
+  const occupationTitle = lookup.data?.occupation?.title || titleOf(state.soc) || 'this occupation';
+  const capSubject = state.situation === 'cap';
+  const ready = capSubject && state.degree && level != null;
+  const employer = employerText ?? employerName ?? '';
+  const resolvingEmployer = state.employer && employerText == null && employerName == null;
+  const inputs = capSubject ? JSON.stringify([state, employer]) : state.situation;
+  const shown = !capSubject || (ready && !lookup.loading && !resolvingEmployer && wageText == null);
+  useResultTracking(example ? null : inputs, Boolean(result && shown && !example), () => {
+    if (!capSubject) {
+      // These outcomes hide the entire job form, including any previous offer.
+      track('lottery_odds_estimate', { cap_status: state.situation === 'counted' ? 'already_counted' : 'cap_exempt' });
+      return;
+    }
+    const odds = Math.round(chanceOf(central.odds, level, advanced) * 1000) / 10;
+    track('lottery_odds_estimate', {
+      cap_status: 'new_cap', occupation_soc: state.soc, occupation_title: occupationTitle,
+      worksite: resolvedWorksite(lookup.data), employer, degree: advanced ? 'us_masters' : 'other',
+      salary_annual: yearly, salary_band: salaryBand(yearly), wage_level: met === 0 ? 'below I' : ROMAN[met],
+      odds_pct: odds, odds_band: oddsBand(odds),
+    });
+  }, 500);
 
   const intro = <header className="lottery-intro">
     <p className="section-kicker">USCIS · H-1B cap · estimate</p>
@@ -284,19 +324,10 @@ export default function LotteryForecastView() {
     : lottery.data ? <div className="search-state"><h2>The estimate is not available</h2><p>Please check back soon.</p></div>
     : <PageSkeleton label="Loading the estimate…" controls={4} rows={6} />}</article>;
 
-  const central = result.custom || result.scenarios.find(item => item.key === 'central');
-  const advanced = state.degree === 'us';
-  const ladder = lookup.data?.alc?.yearly || null;
-  const yearly = state.wage ? toYearly(state.wage, state.unit) : null;
-  const met = yearly && ladder ? levelMet(yearly, ladder) : null;
-  const level = met == null ? null : Math.max(1, met);
-  const occupationTitle = lookup.data?.occupation?.title || titleOf(state.soc) || 'this occupation';
   const areaName = lookup.data?.area?.name || lookup.data?.place?.label || 'this area';
   const shownOccupation = occupationText ?? (state.soc ? `${titleOf(state.soc) || ''} (${state.soc})`.trim() : '');
   const shownPlace = placeText ?? (lookup.data?.place?.id === state.place ? lookup.data.place.label : state.place ? state.place.replace(/^\w+:/, '') : '');
   const shownWage = wageText ?? (state.wage ? String(state.wage) : '');
-  const capSubject = state.situation === 'cap';
-  const ready = capSubject && state.degree && level != null;
 
   return <article className="lottery-page forecast-page">
     {intro}
@@ -340,7 +371,7 @@ export default function LotteryForecastView() {
           { key: 'other', label: 'Other', detail: 'Bachelor’s, a foreign master’s, or a for-profit U.S. school' },
         ]} />
         <div className="forecast-employer-field">
-          <EmployerAutocomplete id="forecast-employer" label="Employer (optional)" value={employerText ?? employerName}
+          <EmployerAutocomplete id="forecast-employer" label="Employer (optional)" value={employer}
             onChange={value => { setEmployerText(value); if (!value.trim() && state.employer) update({ employer: '' }); }}
             onSelect={item => { setEmployerText(null); setEmployerName(item.name); update({ employer: item.id }); }} />
           <small className="wage-field-hint">Shows what this employer has paid for the job on H-1B filings.</small>
@@ -348,7 +379,7 @@ export default function LotteryForecastView() {
       </>}
     </div>
     {capSubject && <div className="wage-examples"><span>Try:</span>{EXAMPLES.map(example => <button key={example.label} type="button" className="filter-chip"
-      onClick={() => { setOccupationText(null); setPlaceText(null); setWageText(null); update({ ...example.state, unit: 'Year', situation: 'cap' }); }}>{example.label}</button>)}</div>}
+      onClick={() => { setOccupationText(null); setPlaceText(null); setWageText(null); update({ ...example.state, unit: 'Year', situation: 'cap' }, true); }}>{example.label}</button>)}</div>}
 
     {!capSubject ? <section className="forecast-headline is-exempt" aria-labelledby="forecast-exempt-title">
       <h2 id="forecast-exempt-title">{state.situation === 'counted' ? 'You probably do not need the lottery' : 'No lottery for cap-exempt employers'}</h2>

@@ -1,6 +1,8 @@
 import { caseSortOptions, readCaseSort } from '../utils/sorting';
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { getJSON } from "../utils/api";
+import { searchParams, track } from "../utils/analytics";
+import { useResultTracking } from "../utils/useResultTracking";
 import { Link, useSearchParams, useLocation } from "react-router-dom";
 import {
   FiArrowLeft,
@@ -19,6 +21,7 @@ import EmployerAutocomplete from './EmployerAutocomplete';
 import "./CaseSearchView.css";
 import { programs } from "../utils/programs";
 import {
+  DEFAULT_LIMIT,
   PAGE_SIZES,
   readSearchState,
   searchRequests,
@@ -397,6 +400,16 @@ export default function CaseSearchView({ program }) {
     requestAnimationFrame(scrollToResults);
   };
   const count = data?.totalCount ?? (countResponse.key === countKey ? countResponse.totalCount : null);
+  const [submission, setSubmission] = useState(null);
+  useResultTracking(submission, submission?.query === countQuery && Boolean(data) && Number.isFinite(count), () => {
+    track('search', searchParams(program === 'h1b' ? 'h1b_lca' : program, {
+      ...filters, employer: filters.company || filters.employer, year: filters[config.yearKey],
+    }, count));
+  });
+  const submit = next => {
+    setSubmission({ query: writeSearchState(next, 1, DEFAULT_LIMIT).toString() });
+    update(next, 1);
+  };
   const countError = count === null && countResponse.key === countKey && countResponse.error;
   const totalPages = count === null ? null : Math.max(1, Math.ceil(count / limit));
   const currentPage = data?.currentPage || page;
@@ -461,7 +474,7 @@ export default function CaseSearchView({ program }) {
           loading={loading}
           worksiteReady={Boolean(worksites[program]?.ready)}
           onSearch={(next) => {
-            update(next, 1);
+            submit(next);
             requestAnimationFrame(scrollToResults);
           }}
           onClear={reset}
@@ -489,7 +502,7 @@ export default function CaseSearchView({ program }) {
             <button
               className="filter-chip"
               key={key}
-              onClick={() => update({ ...filters, [key]: "", ...(['employer', 'employerGroup'].includes(key) ? { company: '', employer: '', employerGroup: '' } : {}) }, 1)}
+              onClick={() => submit({ ...filters, [key]: "", ...(['employer', 'employerGroup'].includes(key) ? { company: '', employer: '', employerGroup: '' } : {}) })}
               aria-label={`Remove ${filterLabels[key]} filter ${key === 'employerGroup' ? filters.company || 'combined filing names' : value}`}
             >
               <span>
@@ -594,7 +607,7 @@ export default function CaseSearchView({ program }) {
             <SearchInsights
               program={program}
               filters={filters}
-              onSelectYear={(year) => update({ ...filters, [config.yearKey]: String(year) }, 1)}
+              onSelectYear={(year) => submit({ ...filters, [config.yearKey]: String(year) })}
               onOverview={reset}
             />
           </Suspense>

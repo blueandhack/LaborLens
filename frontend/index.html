@@ -28,12 +28,13 @@
   <!--seo:end-->
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-FTJ2GBZKEC"></script>
-  <script>
+  <script data-dev="%DEV%">
     window.dataLayer = window.dataLayer || [];
     function gtag() { dataLayer.push(arguments); }
     gtag('js', new Date());
-
-    gtag('config', 'G-FTJ2GBZKEC');
+    // Search fields are also in the URL. Keep them out of automatic metadata.
+    gtag('set', { page_location: location.origin + location.pathname, page_referrer: document.referrer.split(/[?#]/)[0] });
+    gtag('config', 'G-FTJ2GBZKEC', document.currentScript.dataset.dev === 'true' ? { debug_mode: true } : {});
   </script>
 </head>
 

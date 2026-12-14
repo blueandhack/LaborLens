@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { getJSON } from '../utils/api';
+import { trackDirectorySearch } from '../utils/analytics';
+import { useResultTracking } from '../utils/useResultTracking';
 import { programs } from '../utils/programs';
 import { employerSortOptions } from '../utils/sorting';
 import EmployerAutocomplete from './EmployerAutocomplete';
@@ -39,6 +41,10 @@ export default function EmployersView({ initialEmployers }) {
   const data = initialMatches ? initial : response.key === key ? response.data : null;
   const pending = !initialMatches && response.key !== key;
   const error = !initialMatches && !pending && response.error;
+  const [submission, setSubmission] = useState(null);
+  useResultTracking(submission, submission?.query === query && Boolean(data) && page === 1, () => {
+    trackDirectorySearch('employers', query, data, '/api/employers?directory=1&q=' + encodeURIComponent(query));
+  });
   const update = (nextQuery = query, nextSort = sort, nextPage = 1) => {
     const next = new URLSearchParams();
     if (nextQuery) next.set('q', nextQuery);
@@ -49,7 +55,7 @@ export default function EmployersView({ initialEmployers }) {
   };
   return <section className="employers-page">
     <header className="employers-intro"><div><p className="section-kicker">Employer research</p><h1>Follow the filings.<br />Understand the employer.</h1><p>Explore H-1B, PERM, and prevailing wage records together, with reported wages, filing history, and original government sources.</p></div>
-      <EmployerFinder key={query} query={query} onSearch={value => update(value)} />
+      <EmployerFinder key={query} query={query} onSearch={value => { setSubmission(value ? { query: value } : null); update(value); }} />
     </header>
     <div className="employer-directory-heading"><div><h2>{query ? `Matches for “${query}”` : 'Browse reported employers'}</h2><p>Each employer combines its reported spellings across H-1B, PERM, and prevailing wage filings. Counts include all imported years.</p></div>
       <div className="employer-directory-controls">{query && <button type="button" className="text-button" onClick={() => update('')}>Clear employer search</button>}

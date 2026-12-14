@@ -77,6 +77,7 @@ test('employer identities combine spelling variants, FEIN-linked renames and rev
         assert.deepEqual([combined.programs.h1b.count, combined.programs.perm.count, combined.programs.pwd.count], [13, 6, 2]);
         const directory = await listEmployers(connection.db, { q: 'Cognizant', sort: 'perm_desc' });
         assert.equal(directory.employers.length, 1);
+        assert.deepEqual(await listEmployers(connection.db, { q: 'Cognizant' }, { countOnly: true }), { totalCount: 1 });
         assert.equal(directory.employers[0].programs.perm.count, 6); assert.equal(directory.employers[0].names, 4);
         const byPunctuation = await listEmployers(connection.db, { q: 'Cognizant Technology Solutions U.S. Corp' });
         assert.equal(byPunctuation.employers[0].id, combined._id);
