@@ -44,7 +44,7 @@ async function ensureEmployerIndexes(db) {
 const prefixPattern = value => new RegExp('^' + value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
 const namePrefixes = value => [...new Set([searchKey(value), nameKey(value)].filter(Boolean))].map(prefixPattern);
 
-async function listEmployers(db, input = {}) {
+async function listEmployers(db, input = {}, { countOnly = false } = {}) {
     const invalid = () => Object.assign(new Error('Invalid employer directory sort, query, or page'), { status: 400 });
     const sort = input.sort === undefined ? 'h1b_desc' : input.sort;
     const q = input.q === undefined ? '' : input.q;
@@ -57,6 +57,10 @@ async function listEmployers(db, input = {}) {
     const combined = collection.collectionName === 'employer_identities';
     const prefixes = searchKey(q) ? namePrefixes(q) : [];
     const query = !prefixes.length ? {} : combined ? { searchKeys: { $in: prefixes } } : { searchKey: { $in: prefixes } };
+    if (countOnly) {
+        const hint = !prefixes.length ? '_id_' : combined ? { searchKeys: 1 } : { searchKey: 1, _id: 1 };
+        return { totalCount: await collection.countDocuments(query, { hint, maxTimeMS: 5000 }) };
+    }
     const program = sort.split('_')[0];
     const order = sort.startsWith('name_') ? { searchKey: sort === 'name_asc' ? 1 : -1, _id: sort === 'name_asc' ? 1 : -1 }
         : { [`programs.${program}.count`]: -1, searchKey: 1, _id: 1 };

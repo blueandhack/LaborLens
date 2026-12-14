@@ -2,6 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FiArrowRight, FiRefreshCw, FiStar } from 'react-icons/fi';
 import { useJSON } from '../utils/useJSON';
+import { trackDirectorySearch } from '../utils/analytics';
+import { useResultTracking } from '../utils/useResultTracking';
 import { browserStore } from '../utils/browserStore';
 import { PageSkeleton } from './Loading';
 import { stateName } from '../utils/states';
@@ -35,6 +37,11 @@ function Employers({ employers, state, update, industries, range, onCompare }) {
     const timer = setTimeout(() => update({ q: draft, page: 1 }), 350);
     return () => clearTimeout(timer);
   }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
+  const query = state.q.trim();
+  const inputs = query ? JSON.stringify([query, state.from, state.to, state.state, state.industry]) : null;
+  useResultTracking(inputs, !loading && Boolean(data?.available) && draft.trim() === query && state.page === 1, () => {
+    trackDirectorySearch('h1b_approvals', query, data, uscisEmployersURL(state), range.single ? range.from : null);
+  }, 350);
   const rows = data?.employers || [];
   return <section className="uscis-employers" aria-labelledby="uscis-employers-title">
     <header>

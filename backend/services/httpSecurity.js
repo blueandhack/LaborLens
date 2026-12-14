@@ -36,7 +36,7 @@ const CSP = [
     "object-src 'none'",
     "frame-ancestors 'none'",
     "form-action 'self'",
-    "script-src 'self' 'sha256-3OtDtbXm47YfQYyUcO4lj+qbmPsVdagWiDDFqdw4WCI=' 'sha256-1usDNVo2YcDVX3IF8OVyrMrqLfCvgjtEWhsabjdvPpU=' https://www.googletagmanager.com",
+    "script-src 'self' 'sha256-3OtDtbXm47YfQYyUcO4lj+qbmPsVdagWiDDFqdw4WCI=' 'sha256-l3Vd6HutIcUXg5oYrsXXLrvEUgO8O/SLA14HYCl4Dew=' https://www.googletagmanager.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data:",

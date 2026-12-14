@@ -69,6 +69,10 @@ test('USCIS petition decisions import, group, link to employers and answer queri
 
     // Employers: every-year ranking, filtered rankings, name search, denial rate, profile links.
     let list = await uscis.listUscisEmployers(db, {});
+    for (const filters of [{ q: 'globex' }, { q: 'cognizant', state: 'NJ' }, { q: 'globex', fy: '2022', sort: 'denialRate' }]) {
+        const matches = await uscis.listUscisEmployers(db, filters);
+        assert.deepEqual(await uscis.listUscisEmployers(db, { ...filters, count: 'only' }), { totalCount: matches.employers.length });
+    }
     assert.equal(list.employers[0].name, 'COGNIZANT TECHNOLOGY SOLUTIONS US CORP');
     assert.equal(list.employers[0].profile, slugFor('cognizant technology solutions us corp'));
     list = await uscis.listUscisEmployers(db, { fy: '2016', state: 'NJ' });

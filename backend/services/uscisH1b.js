@@ -486,13 +486,16 @@ async function listUscisEmployers(db, input = {}) {
     if (!SORTS[sort] || !Number.isSafeInteger(page) || page < 1 || page > 2000) throw invalid('Invalid sort or page');
     const prefixes = filters.q ? [...new Set([searchKey(filters.q), nameKey(filters.q)].filter(Boolean))].map(value => new RegExp('^' + escape(value))) : [];
     const skip = (page - 1) * PAGE_SIZE;
-    const rows = await cache.get(`employers|${info.revision}|${JSON.stringify(filters)}|${sort}|${page}`, async () => {
+    const countOnly = input.count === 'only';
+    const rows = await cache.get(`employers|${info.revision}|${JSON.stringify(filters)}|${sort}|${countOnly ? 'count' : page}`, async () => {
         if (filters.whole && !filters.state && !filters.industry) {
             const query = { ...(prefixes.length ? { $or: [{ searchKey: { $in: prefixes } }, { _id: { $in: prefixes } }] } : {}), ...(sort === 'denialRate' ? { denialRate: { $ne: null } } : {}) };
+            if (countOnly) return { totalCount: await db.collection(EMPLOYERS).countDocuments(query, { maxTimeMS: 8000 }) };
             return db.collection(EMPLOYERS).find(query, { maxTimeMS: 8000 }).sort(SORTS[sort].order).skip(skip).limit(PAGE_SIZE + 1).toArray();
         }
         const decisions = { $add: ['$initialApprovals', '$initialDenials', '$continuingApprovals', '$continuingDenials'] };
-        return db.collection(ROWS).aggregate([
+        // Count after combining petitioner spellings and applying the ranking threshold.
+        const result = await db.collection(ROWS).aggregate([
             { $match: { ...rowMatch(filters), groupKey: { $type: 'string', $ne: '' }, ...(prefixes.length ? { $or: [{ searchKey: { $in: prefixes } }, { nameKey: { $in: prefixes } }] } : {}) } },
             { $set: { located: { $cond: [{ $and: ['$city', '$state'] }, 1, 0] } } },
             { $group: { _id: '$groupKey', ...sumStage, top: { $top: { sortBy: { located: -1, fiscalYear: -1 }, output: { name: '$employer', searchKey: '$searchKey', city: '$city', state: '$state', industry: '$industry' } } }, weight: { $sum: decisions } } },
@@ -500,9 +503,13 @@ async function listUscisEmployers(db, input = {}) {
                 name: '$top.name', searchKey: '$top.searchKey', industry: '$top.industry', location: { city: '$top.city', state: '$top.state' } } },
             { $set: { denialRate: { $cond: [{ $gte: ['$decisions', MIN_RATE_DECISIONS] }, { $divide: ['$denials', '$decisions'] }, null] } } },
             ...(sort === 'denialRate' ? [{ $match: { denialRate: { $ne: null } } }] : []),
-            { $sort: SORTS[sort].order }, { $skip: skip }, { $limit: PAGE_SIZE + 1 }, { $unset: ['top', 'weight'] },
+            ...(countOnly ? [{ $count: 'totalCount' }] : [
+                { $sort: SORTS[sort].order }, { $skip: skip }, { $limit: PAGE_SIZE + 1 }, { $unset: ['top', 'weight'] },
+            ]),
         ], { maxTimeMS: 15000, allowDiskUse: true }).toArray();
+        return countOnly ? result[0] || { totalCount: 0 } : result;
     });
+    if (countOnly) return rows;
     const shown = rows.slice(0, PAGE_SIZE);
     const links = await db.collection(EMPLOYERS).find({ _id: { $in: shown.map(row => row._id) }, link: { $exists: true } }, { projection: { link: 1 }, maxTimeMS: 2000 }).toArray();
     const slugs = await employerSlugs(db, links.map(row => row.link.id));

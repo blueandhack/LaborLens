@@ -21,7 +21,7 @@ function createEmployerRoutes({ db, models, render = renderDocument }) {
     });
     api.get('/', async (req, res, next) => {
         try {
-            if (req.query.directory === '1') return res.set('Cache-Control', 'public, max-age=30').json(await listEmployers(db(), req.query));
+            if (req.query.directory === '1') return res.set('Cache-Control', 'public, max-age=30').json(await listEmployers(db(), req.query, { countOnly: req.query.count === 'only' }));
             const employers = req.query.q !== undefined ? await suggestions(db(), req.query.q)
                 : (await featuredEmployers(db(), 20)).map(publicEmployer);
             res.set('Cache-Control', 'public, max-age=30').json({ employers });
