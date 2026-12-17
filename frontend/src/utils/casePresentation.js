@@ -39,29 +39,31 @@ export function elapsedDays(received, outcome) {
   return Number.isFinite(days) && days >= 0 ? days : null;
 }
 
-export function presentCase(record, program) {
+const identity = text => text;
+
+export function presentCase(record, program, t = identity) {
   const perm = program === "perm";
   return {
     employer:
       (program === "h1b" ? record.EMPLOYER_NAME : perm ? record.EMP_BUSINESS_NAME : record.EMPLOYER_LEGAL_BUSINESS_NAME) ||
-      "Employer not reported",
-    title: record.JOB_TITLE || "Job title not reported",
+      t("Employer not reported"),
+    title: record.JOB_TITLE || t("Job title not reported"),
     location:
       [
         perm ? record.EMP_CITY : record.EMPLOYER_CITY,
         perm ? record.EMP_STATE : record.EMPLOYER_STATE,
       ]
         .filter(Boolean)
-        .join(", ") || "Location not reported",
+        .join(", ") || t("Location not reported"),
     wage: program === "h1b"
-      ? formatWageRange(record.WAGE_RATE_OF_PAY_FROM, record.WAGE_RATE_OF_PAY_TO, record.WAGE_UNIT_OF_PAY)
+      ? formatWageRange(record.WAGE_RATE_OF_PAY_FROM, record.WAGE_RATE_OF_PAY_TO, record.WAGE_UNIT_OF_PAY, t)
       : perm
       ? formatWageRange(
           record.JOB_OPP_WAGE_FROM,
           record.JOB_OPP_WAGE_TO,
-          record.JOB_OPP_WAGE_PER,
+          record.JOB_OPP_WAGE_PER, t,
         )
-      : formatWageRange(record.PWD_WAGE_RATE, null, record.PWD_UNIT_OF_PAY),
+      : formatWageRange(record.PWD_WAGE_RATE, null, record.PWD_UNIT_OF_PAY, t),
     eventDate: program !== "pwd" ? record.DECISION_DATE : record.DETERMINATION_DATE,
     originalCertificationDate: program === "h1b" ? record.ORIGINAL_CERT_DATE || null : null,
     // LCA DECISION_DATE may be a much later withdrawal. Do not present the
@@ -70,19 +72,19 @@ export function presentCase(record, program) {
       record.RECEIVED_DATE,
       program !== "pwd" ? record.DECISION_DATE : record.DETERMINATION_DATE,
     ),
-    status: formatStatus(record.CASE_STATUS),
+    status: t(formatStatus(record.CASE_STATUS)),
     statusClass: getStatusClass(record.CASE_STATUS),
   };
 }
 
-export function formatCaseDate(value) {
+export function formatCaseDate(value, t = identity) {
   if (
     typeof value !== "string" ||
     !/^\d{4}-\d{2}-\d{2}(T|$)/.test(value) ||
     !Number.isFinite(Date.parse(value))
   )
-    return "Not reported";
-  return new Date(value).toLocaleDateString("en-US", {
+    return t("Not reported");
+  return new Date(value).toLocaleDateString(t.locale || "en-US", {
     timeZone: "UTC",
     year: "numeric",
     month: "short",

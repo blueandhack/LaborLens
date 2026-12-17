@@ -1,0 +1,46 @@
+import { formatMessage } from './format.js';
+import { Fragment, createElement, createContext, useContext } from 'react';
+
+export const languages = { en: 'English', es: 'Español', 'zh-CN': '简体中文', hi: 'हिन्दी' };
+export const storageKey = 'laborlens-language';
+
+export function initialLanguage() {
+  if (typeof window !== 'undefined') {
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      if (Object.hasOwn(languages, saved)) return saved;
+    } catch { /* Storage is optional. */ }
+  }
+  return 'en';
+}
+
+export async function loadTranslation(language) {
+  if (language === 'es') return translator(language, (await import('./es.json', { with: { type: 'json' } })).default);
+  if (language === 'zh-CN') return translator(language, (await import('./zh-CN.json', { with: { type: 'json' } })).default);
+  if (language === 'hi') return translator(language, (await import('./hi.json', { with: { type: 'json' } })).default);
+  return english;
+}
+
+// English is the fallback. Numbered slots let translations reorder data and
+// inline React elements without treating either as HTML or translating records.
+function translator(language, messages = {}) {
+  function t(key, ...values) {
+    const message = typeof key === 'string' && Object.hasOwn(messages, key) ? messages[key] : key;
+    if (!values.length || typeof message !== 'string') return message;
+    if (values.every(value => typeof value === 'string' || typeof value === 'number')) {
+      return formatMessage(message, ...values);
+    }
+    return message.split(/\{(\d+)\}/).map((part, i) =>
+      i % 2 ? createElement(Fragment, { key: part }, values[part]) : part
+    );
+  }
+  t.language = language;
+  t.locale = language === 'en' ? 'en-US' : language === 'es' ? 'es-US' : language;
+  return t;
+}
+
+export const english = translator('en');
+export const LanguageContext = createContext({ t: english, requested: 'en' });
+export function useTranslation() {
+  return useContext(LanguageContext).t;
+}

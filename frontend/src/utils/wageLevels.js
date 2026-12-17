@@ -1,3 +1,5 @@
+import { formatMessage } from '../i18n/format.js';
+
 // OFLC prevailing wage levels: yearly conversion, which level a wage meets, page
 // state in the URL, and the plain-language notes shown beside the tables.
 
@@ -100,12 +102,12 @@ export function matchOccupations(list, query, limit = 12) {
 }
 
 // Notes for a history row or case lookup that did not use the exact code or place.
-export function matchNotes({ occupation, area } = {}, requestedSoc) {
+export function matchNotes({ occupation, area } = {}, requestedSoc, t = formatMessage) {
   const notes = [];
-  if (occupation && requestedSoc && occupation.soc !== requestedSoc) notes.push(`uses occupation ${occupation.soc}, this table’s code for it`);
-  if (area?.basis === 'principal-city') notes.push(`New England town-based area ${area.code}, matched by its main city`);
-  if (area?.basis === 'counties') notes.push(`area ${area.code}, matched through its counties`);
-  if (area?.ambiguous) notes.push('this county is split between wage areas');
+  if (occupation && requestedSoc && occupation.soc !== requestedSoc) notes.push(t('uses occupation {0}, this table’s code for it', occupation.soc));
+  if (area?.basis === 'principal-city') notes.push(t('New England town-based area {0}, matched by its main city', area.code));
+  if (area?.basis === 'counties') notes.push(t('area {0}, matched through its counties', area.code));
+  if (area?.ambiguous) notes.push(t('this county is split between wage areas'));
   return notes;
 }
 
@@ -123,7 +125,7 @@ export const COMMON_OCCUPATIONS = ['15-1252', '15-1211', '15-1299', '15-2051', '
   '13-1111', '13-2051', '13-1161', '17-2141', '17-2072', '17-2061', '29-1141', '25-1071', '19-1042'];
 
 // The dropdown's sections: matches for typed text, or common occupations then every major group.
-export function occupationSections(list, query) {
+export function occupationSections(list, query, t = formatMessage) {
   if (!list) return [];
   if (query?.trim()) return [{ label: null, items: matchOccupations(list, query, 60) }];
   const items = list.map(([soc, title]) => ({ soc, title }));
@@ -137,6 +139,6 @@ export function occupationSections(list, query) {
   const common = COMMON_OCCUPATIONS.map(soc => bySoc.get(soc)).filter(Boolean);
   return [
     ...(common.length ? [{ label: 'Common on H-1B and PERM filings', items: common }] : []),
-    ...[...groups].sort(([a], [b]) => a.localeCompare(b)).map(([code, group]) => ({ label: `${code} · ${SOC_GROUPS[code] || 'Other'}`, items: group })),
+    ...[...groups].sort(([a], [b]) => a.localeCompare(b)).map(([code, group]) => ({ label: `${code} · ${t(SOC_GROUPS[code] || 'Other')}`, items: group })),
   ];
 }

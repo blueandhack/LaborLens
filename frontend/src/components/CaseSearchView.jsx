@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n/language.js';
 import { caseSortOptions, readCaseSort } from '../utils/sorting';
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { getJSON } from "../utils/api";
@@ -48,6 +49,7 @@ function SearchFilters({
   loading,
   worksiteReady,
 }) {
+  const t = useTranslation();
   const [draft, setDraft] = useState(initialValues);
   const [selectedEmployer, setSelectedEmployer] = useState(null);
   const perm = program !== "pwd";
@@ -59,7 +61,7 @@ function SearchFilters({
     <form
       className="case-search-form"
       role="search"
-      aria-label={`Search ${config.label} cases`}
+      aria-label={t("Search {0} cases", config.label)}
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(draft);
@@ -69,31 +71,26 @@ function SearchFilters({
         <div className="field-employer"><EmployerAutocomplete id="search-company" value={draft.company || draft.employer || ''}
           onChange={company => { setDraft(values => ({ ...values, company, employer: '', employerGroup: '' })); setSelectedEmployer(null); }}
           onSelect={employer => { setDraft(values => ({ ...values, company: employer.name.slice(0, 160), employer: employer.groupId ? '' : employer.key, employerGroup: employer.groupId || '' })); setSelectedEmployer(employer); }} />
-          {(draft.employer || draft.employerGroup) && <p className="selected-employer-link">{draft.employerGroup ? 'Matching every combined filing name for this employer.' : 'Matching this reported name exactly.'}{selectedEmployer && <> <Link to={'/employers/' + selectedEmployer.slug}>View employer profile</Link></>}</p>}
+          {(draft.employer || draft.employerGroup) && <p className="selected-employer-link">{draft.employerGroup ? t("Matching every combined filing name for this employer.") : t("Matching this reported name exactly.")}{selectedEmployer && <> <Link to={'/employers/' + selectedEmployer.slug}>{t("View employer profile")}</Link></>}</p>}
         </div>
-        <label htmlFor="search-job">
-          Job title
-          <input
+        <label htmlFor="search-job">{t("Job title")}<input
             id="search-job"
             name="jobTitle"
             className="search-input"
-            placeholder="e.g. Software"
+            placeholder={t("e.g. Software")}
             value={draft.jobTitle}
             onChange={edit("jobTitle")}
             autoComplete="off"
           />
         </label>
-        <label htmlFor="search-worksite">Worksite location
-          <input id="search-worksite" name="worksite" className="search-input" placeholder={!worksiteReady ? 'Worksite search preparing…' : draft.worksiteState ? 'Primary worksite city' : 'Primary worksite city or state'}
+        <label htmlFor="search-worksite">{t("Worksite location")}<input id="search-worksite" name="worksite" className="search-input" placeholder={!worksiteReady ? t("Worksite search preparing…") : draft.worksiteState ? t("Primary worksite city") : t("Primary worksite city or state")}
             value={draft.worksite || ''} onChange={edit('worksite')} disabled={!worksiteReady} autoComplete="off" />
         </label>
-        <label htmlFor="search-location">
-          Employer location
-          <input
+        <label htmlFor="search-location">{t("Employer location")}<input
             id="search-location"
             name="location"
             className="search-input"
-            placeholder="City or state"
+            placeholder={t("City or state")}
             value={draft.location}
             onChange={edit("location")}
             autoComplete="off"
@@ -111,17 +108,13 @@ function SearchFilters({
           )}
         >
           <summary>
-            <FiSliders aria-hidden="true" />
-            Case number, dates and worksite state
-          </summary>
+            <FiSliders aria-hidden="true" />{t("Case number, dates and worksite state")}</summary>
           <div className="advanced-search-fields">
-            <label htmlFor="search-case">
-              Case number
-              <input
+            <label htmlFor="search-case">{t("Case number")}<input
                 id="search-case"
                 name="caseNumber"
                 className="search-input case-search-input"
-                placeholder={program === "h1b" ? "e.g. I-200-26001" : perm ? "e.g. A-24123-45678" : "e.g. P-100-26092"}
+                placeholder={program === "h1b" ? t("e.g. I-200-26001") : perm ? t("e.g. A-24123-45678") : t("e.g. P-100-26092")}
                 value={draft.caseNumber}
                 onChange={edit("caseNumber")}
                 autoComplete="off"
@@ -129,16 +122,16 @@ function SearchFilters({
               />
             </label>
             <label htmlFor="search-event-year">
-              {config.yearLabel}
+              {t(config.yearLabel)}
               <select
                 id="search-event-year"
                 name={yearKey}
-                aria-label={config.yearLabel}
+                aria-label={t(config.yearLabel)}
                 className="search-input"
                 value={draft[yearKey]}
                 onChange={edit(yearKey)}
               >
-                <option value="">Any year</option>
+                <option value="">{t("Any year")}</option>
                 {[
                   ...new Set([
                     ...(draft[yearKey] ? [Number(draft[yearKey])] : []),
@@ -153,25 +146,22 @@ function SearchFilters({
                   ))}
               </select>
             </label>
-            <label htmlFor="search-worksite-state">
-              Worksite state
-              <select id="search-worksite-state" name="worksiteState" className="search-input" value={draft.worksiteState || ''}
+            <label htmlFor="search-worksite-state">{t("Worksite state")}<select id="search-worksite-state" name="worksiteState" className="search-input" value={draft.worksiteState || ''}
                 onChange={edit("worksiteState")} disabled={!worksiteReady}>
-                <option value="">Any state</option>
+                <option value="">{t("Any state")}</option>
                 {STATES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
               </select>
             </label>
             <label htmlFor="search-received-year">
-              {config.receivedLabel} year
-              <select
+              {t(program === "h1b" ? "DOL received year" : "Received year")}<select
                 id="search-received-year"
                 name="receivedYear"
-                aria-label={`${config.receivedLabel} year`}
+                aria-label={t(program === "h1b" ? "DOL received year" : "Received year")}
                 className="search-input"
                 value={draft.receivedYear}
                 onChange={edit("receivedYear")}
               >
-                <option value="">Any year</option>
+                <option value="">{t("Any year")}</option>
                 {[
                   ...new Set([
                     ...(draft.receivedYear ? [Number(draft.receivedYear)] : []),
@@ -198,34 +188,29 @@ function SearchFilters({
               );
               onClear();
             }}
-          >
-            Reset
-          </button>
+          >{t("Reset")}</button>
           <button
             className="btn search-submit"
             type="submit"
             disabled={loading}
           >
             <FiSearch aria-hidden="true" />
-            {loading ? "Searching…" : "Search cases"}
+            {loading ? t("Searching…") : t("Search cases")}
           </button>
         </div>
       </div>
-      <p className="search-hint">
-        Search by the beginning of a name, title, city, or case number. Employer names tolerate punctuation and spacing differences. Combine
-        fields to narrow your results.
-        {' '}Employer location is the business address; worksite location is the reported primary worksite. With a worksite state selected, worksite location matches the city. Missing worksites are not inferred.
-      </p>
+      <p className="search-hint">{t("Search by the beginning of a name, title, city, or case number. Employer names tolerate punctuation and spacing differences. Combine fields to narrow your results. Employer location is the business address; worksite location is the reported primary worksite. With a worksite state selected, worksite location matches the city. Missing worksites are not inferred.")}</p>
     </form>
   );
 }
 
 export default function CaseSearchView({ program }) {
+  const t = useTranslation();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const { filters, page, limit } = readSearchState(params, program);
   const sort = readCaseSort(params, program);
-  const sortOptions = caseSortOptions(program);
+  const sortOptions = caseSortOptions(program, t);
   const sortLabel = sortOptions.find(option => option.value === sort).label;
   const [years, setYears] = useState([]);
   const [yearsError, setYearsError] = useState(false);
@@ -268,17 +253,17 @@ export default function CaseSearchView({ program }) {
   const filtersKey = JSON.stringify(filters);
   const activeFilters = Object.entries(filters).filter(([key, value]) => value && !(key === 'company' && (filters.employer || filters.employerGroup)));
   const filterLabels = {
-    company: "Employer",
-    employer: "Reported name",
-    employerGroup: "Employer",
-    location: "Location",
-    worksite: filters.worksiteState ? "Worksite city" : "Worksite",
-    worksiteState: "Worksite state",
-    caseNumber: "Case",
-    jobTitle: "Job",
-    determinationYear: "Determined",
-    decisionYear: program === "h1b" ? "Last action" : "Decided",
-    receivedYear: config.receivedLabel,
+    company: t("Employer"),
+    employer: t("Reported name"),
+    employerGroup: t("Employer"),
+    location: t("Location"),
+    worksite: filters.worksiteState ? t("Worksite city") : t("Worksite"),
+    worksiteState: t("Worksite state"),
+    caseNumber: t("Case"),
+    jobTitle: t("Job"),
+    determinationYear: t("Determined"),
+    decisionYear: program === "h1b" ? t("Last action") : t("Decided"),
+    receivedYear: t(config.receivedLabel),
   };
 
   useEffect(() => {
@@ -418,43 +403,36 @@ export default function CaseSearchView({ program }) {
   return (
     <section
       className="case-search-page"
-      aria-label={`${config.label} case research`}
+      aria-label={t("{0} case research", config.label)}
     >
       <div className="search-page-heading">
         <div>
-          <h1>{config.title}</h1>
+          <h1>{t(config.title)}</h1>
           <p>
-            {config.subtitle}
+            {t(config.subtitle)}
           </p>
         </div>
         <details className="data-guide">
-          <summary>About this data</summary>
+          <summary>{t("About this data")}</summary>
           <div>
             <p>
-              {config.description}
+              {t(config.description)}
             </p>
-            {config.dateExplanation && <p>{config.dateExplanation}</p>}
-            <p>
-              Year filters use the actual receipt or{" "}
-              {config.event} date, not the disclosure’s
-              fiscal year. Historical coverage is expanding; missing dates and
-              pay periods are shown as not reported.
-            </p>
+            {config.dateExplanation && <p>{t(config.dateExplanation)}</p>}
+            <p>{t("Year filters use the actual receipt or {0} date, not the disclosure’s fiscal year. Historical coverage is expanding; missing dates and pay periods are shown as not reported.", t(config.event))}</p>
             <a
               href="https://www.dol.gov/agencies/eta/foreign-labor/performance"
               target="_blank"
               rel="noreferrer"
-            >
-              View DOL disclosure files
-            </a>
-            <p><Link to="/data">Read our data sources and methodology</Link></p>
+            >{t("View DOL disclosure files")}</a>
+            <p><Link to="/data">{t("Read our data sources and methodology")}</Link></p>
           </div>
         </details>
       </div>
-      {program === "h1b" && <p className="inline-notice search-program-note">DOL labor condition applications · case counts are applications, not workers or visa approvals.</p>}
+      {program === "h1b" && <p className="inline-notice search-program-note">{t("DOL labor condition applications · case counts are applications, not workers or visa approvals.")}</p>}
       <div className="search-workspace">
-      <aside className="search-filter-panel" aria-label="Search filters">
-      <div className="filter-panel-heading"><p className="section-kicker">Refine your results</p><h3>Search filters</h3></div>
+      <aside className="search-filter-panel" aria-label={t("Search filters")}>
+      <div className="filter-panel-heading"><p className="section-kicker">{t("Refine your results")}</p><h3>{t("Search filters")}</h3></div>
       <details
         ref={filtersPanel}
         className={`search-controls${activeFilters.length ? " has-filters" : ""}`}
@@ -462,9 +440,7 @@ export default function CaseSearchView({ program }) {
         open={wide || !activeFilters.length}
       >
         <summary>
-          <FiSearch aria-hidden="true" />
-          Search filters
-          {activeFilters.length > 0 && <span className="filter-count">{activeFilters.length} applied</span>}
+          <FiSearch aria-hidden="true" />{t("Search filters{0}", activeFilters.length > 0 && <span className="filter-count">{activeFilters.length === 1 ? t("1 applied") : t("{0} applied", activeFilters.length)}</span>)}
         </summary>
         <SearchFilters
           key={`${program}-${filtersKey}-${params.size ? "filtered" : location.key}`}
@@ -481,101 +457,90 @@ export default function CaseSearchView({ program }) {
         />
       </details>
       {yearsError && (
-        <p className="inline-notice" role="status">
-          Year options are temporarily unavailable. The other search fields are
-          still available.{" "}
+        <p className="inline-notice" role="status">{t("Year options are temporarily unavailable. The other search fields are still available.")}
           <button
             type="button"
             className="text-button"
             onClick={() => window.location.reload()}
-          >
-            Reload year options
-          </button>
+          >{t("Reload year options")}</button>
         </p>
       )}
       </aside>
       <div className="search-results-panel">
       {activeFilters.length > 0 && (
-        <div className="active-filters" aria-label="Applied filters">
+        <div className="active-filters" aria-label={t("Applied filters")}>
           <FiSliders aria-hidden="true" />
           {activeFilters.map(([key, value]) => (
             <button
               className="filter-chip"
               key={key}
               onClick={() => submit({ ...filters, [key]: "", ...(['employer', 'employerGroup'].includes(key) ? { company: '', employer: '', employerGroup: '' } : {}) })}
-              aria-label={`Remove ${filterLabels[key]} filter ${key === 'employerGroup' ? filters.company || 'combined filing names' : value}`}
+              aria-label={t("Remove {0} filter {1}", filterLabels[key], key === 'employerGroup' ? filters.company || t("combined filing names") : value)}
             >
               <span>
-                {filterLabels[key]}: {key === 'employerGroup' ? filters.company || data?.employerGroup?.name || 'Combined filing names' : key === 'worksiteState' ? stateName(value) : value}
+                {filterLabels[key]}: {key === 'employerGroup' ? filters.company || data?.employerGroup?.name || t("Combined filing names") : key === 'worksiteState' ? stateName(value) : value}
               </span>
               <FiX aria-hidden="true" />
             </button>
           ))}
-          <button type="button" className="text-button" onClick={reset}>
-            Clear filters
-          </button>
+          <button type="button" className="text-button" onClick={reset}>{t("Clear filters")}</button>
         </div>
       )}
-      {data?.employerGroup && <p className="inline-notice">Matching {data.employerGroup.names} combined filing names for {data.employerGroup.name}. <Link to={'/employers/' + data.employerGroup.slug}>View combined profile and source names</Link></p>}
+      {data?.employerGroup && <p className="inline-notice">{t("Matching {0} combined filing names for {1}. {2}", data.employerGroup.names, data.employerGroup.name, <Link to={'/employers/' + data.employerGroup.slug}>{t("View combined profile and source names")}</Link>)}</p>}
       <div className="results-toolbar" id="search-results">
         <div className="results-summary" aria-live="polite" aria-atomic="true">
           <h3 ref={resultsHeading} tabIndex={-1}>
             {loading
-              ? "Searching cases…"
+              ? t("Searching cases…")
               : error
-                ? "Results unavailable"
-                : `${count === null ? "" : `${count.toLocaleString()} `}${config.label} cases`}
+                ? t("Results unavailable")
+                : count === null
+                  ? t("{0} cases", config.label)
+                  : t(count === 1 ? "{0} {1} case" : "{0} {1} cases", count.toLocaleString(t.locale), config.label)}
           </h3>
           {data && (
             <p>
               {data.cases.length
-                ? `${((currentPage - 1) * limit + 1).toLocaleString()}–${((currentPage - 1) * limit + data.cases.length).toLocaleString()} shown`
+                ? t("{0}–{1} shown", ((currentPage - 1) * limit + 1).toLocaleString(), ((currentPage - 1) * limit + data.cases.length).toLocaleString())
                 : currentPage > 1
-                  ? "Page outside available results"
-                  : "No matching records"}
+                  ? t("Page outside available results")
+                  : t("No matching records")}
               <span aria-hidden="true"> · </span>{sortLabel}
             </p>
           )}
           {data && count === null && (
             <p className="result-count-status">
-              {countError || "Counting total… You can browse now."}
+              {t(countError) || t("Counting total… You can browse now.")}
               {countError && <> <button type="button" className="text-button" onClick={() => {
                 setCountResponse({ key: null, totalCount: null, error: null });
                 setCountRetry((value) => value + 1);
-              }}>Retry total</button></>}
+              }}>{t("Retry total")}</button></>}
             </p>
           )}
         </div>
         <div className="result-controls">
-          <label className="result-sort">Sort by
-            <select className="search-input" aria-label="Sort cases" value={sort}
+          <label className="result-sort">{t("Sort by")}<select className="search-input" aria-label={t("Sort cases")} value={sort}
               onChange={event => update(filters, 1, limit, viewParam, false, event.target.value)}>
               {sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </label>
-          <div className="view-switch" role="group" aria-label="Results layout">
+          <div className="view-switch" role="group" aria-label={t("Results layout")}>
             <button
               type="button"
               aria-pressed={view === "table"}
               onClick={() => changeView("table")}
             >
-              <FiList aria-hidden="true" />
-              Table
-            </button>
+              <FiList aria-hidden="true" />{t("Table")}</button>
             <button
               type="button"
               aria-pressed={view === "cards"}
               onClick={() => changeView("cards")}
             >
-              <FiGrid aria-hidden="true" />
-              Cards
-            </button>
+              <FiGrid aria-hidden="true" />{t("Cards")}</button>
           </div>
-          <label className="page-size">
-            Per page
-            <select
+          <label className="page-size">{t("Per page")}<select
               className="search-input"
-              aria-label="Cases per page"
+              aria-label={t("Cases per page")}
               value={limit}
               onChange={(event) =>
                 update(filters, 1, Number(event.target.value))
@@ -596,14 +561,14 @@ export default function CaseSearchView({ program }) {
             onClick={() => setInsightsOpen((value) => !value)}
           >
             <FiBarChart2 aria-hidden="true" />
-            {insightsOpen ? "Hide insights" : "Explore insights"}
+            {insightsOpen ? t("Hide insights") : t("Explore insights")}
           </button>
         </div>
       </div>
-      {program === 'h1b' && sort.startsWith('certification_') && <p className="sort-explanation">Certification uses the determination date for Certified cases and the reported original certification date for other statuses. Missing certification dates appear last; withdrawal dates are not substituted.</p>}
+      {program === 'h1b' && sort.startsWith('certification_') && <p className="sort-explanation">{t("Certification uses the determination date for Certified cases and the reported original certification date for other statuses. Missing certification dates appear last; withdrawal dates are not substituted.")}</p>}
       {insightsOpen && (
         <div id="search-insights">
-          <Suspense fallback={<p className="inline-notice" role="status">Loading insights…</p>}>
+          <Suspense fallback={<p className="inline-notice" role="status">{t("Loading insights…")}</p>}>
             <SearchInsights
               program={program}
               filters={filters}
@@ -616,9 +581,7 @@ export default function CaseSearchView({ program }) {
       <div aria-busy={loading} className="results-content">
         {loading ? (
           <div className={`results-skeleton skeleton-${view}`} role="status">
-            <span className="sr-only">
-              Loading {config.label} cases
-            </span>
+            <span className="sr-only">{t("Loading {0} cases", config.label)}</span>
             {Array.from({ length: view === "table" ? 8 : 6 }, (_, index) => (
               <div className="skeleton-row" key={index}>
                 <span />
@@ -629,76 +592,57 @@ export default function CaseSearchView({ program }) {
           </div>
         ) : error ? (
           <div className="search-state" role="alert">
-            <h3>Search is temporarily unavailable</h3>
-            <p>{error}</p>
+            <h3>{t("Search is temporarily unavailable")}</h3>
+            <p>{t(error)}</p>
             <button
               type="button"
               className="btn"
               onClick={() => setRetry((value) => value + 1)}
             >
-              <FiRefreshCw aria-hidden="true" />
-              Try again
-            </button>
+              <FiRefreshCw aria-hidden="true" />{t("Try again")}</button>
           </div>
         ) : !data.cases.length && currentPage === 1 ? (
           <div className="search-state">
             <FiSearch aria-hidden="true" size={28} />
-            <h3>No cases match this search</h3>
-            <p>
-              Try the start of an employer or job title, check the case number,
-              or remove a year filter. Older disclosures may not report every
-              date.
-            </p>
-            <button className="btn btn-secondary" type="button" onClick={reset}>
-              Clear filters
-            </button>
+            <h3>{t("No cases match this search")}</h3>
+            <p>{t("Try the start of an employer or job title, check the case number, or remove a year filter. Older disclosures may not report every date.")}</p>
+            <button className="btn btn-secondary" type="button" onClick={reset}>{t("Clear filters")}</button>
           </div>
         ) : !data.cases.length ? (
           <div className="search-state">
-            <h3>This page has no cases</h3>
-            <p>
-              The available results may have changed. Return to the first page
-              to continue.
-            </p>
+            <h3>{t("This page has no cases")}</h3>
+            <p>{t("The available results may have changed. Return to the first page to continue.")}</p>
             <button
               type="button"
               className="btn"
               onClick={() => update(filters, 1)}
-            >
-              First page
-            </button>
+            >{t("First page")}</button>
           </div>
         ) : (
           <CaseResults records={data.cases} program={program} view={view} sort={sort} sortLabel={sortLabel} />
         )}
       </div>
       {data && (data.cases.length > 0 || currentPage > 1) && (
-        <nav className="pagination" aria-label="Results pages">
+        <nav className="pagination" aria-label={t("Results pages")}>
           <button
             className="btn btn-secondary"
             onClick={() => changePage(currentPage - 1)}
             disabled={currentPage <= 1}
           >
-            <FiArrowLeft aria-hidden="true" />
-            Previous
-          </button>
-          <span className="page-info">
-            Page <strong>{currentPage.toLocaleString()}</strong>
-            {totalPages !== null && <> of {totalPages.toLocaleString()}</>}
+            <FiArrowLeft aria-hidden="true" />{t("Previous")}</button>
+          <span className="page-info">{t("Page {0}{1}", <strong>{currentPage.toLocaleString()}</strong>, totalPages !== null && <> {t("of {0}", totalPages.toLocaleString())}</>)}
           </span>
           <button
             className="btn btn-secondary"
             onClick={() => changePage(currentPage + 1)}
             disabled={!hasNextPage}
-          >
-            Next
-            <FiArrowRight aria-hidden="true" />
+          >{t("Next")}<FiArrowRight aria-hidden="true" />
           </button>
         </nav>
       )}
       </div>
       </div>
-      <footer className="search-data-note"><p>Free public DOL disclosure research. Wages retain their reported pay periods; historical coverage is expanding.</p><Link to="/data">Sources, coverage & methodology</Link></footer>
+      <footer className="search-data-note"><p>{t("Free public DOL disclosure research. Wages retain their reported pay periods; historical coverage is expanding.")}</p><Link to="/data">{t("Sources, coverage & methodology")}</Link></footer>
     </section>
   );
 }

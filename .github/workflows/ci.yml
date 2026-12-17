@@ -81,9 +81,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Test disclosure dates and wages
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Test frontend
         working-directory: frontend
-        run: npm test
+        run: npm ci && npm test
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v4

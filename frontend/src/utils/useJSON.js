@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n/language.js';
 import { useEffect, useState } from 'react';
 import { cachedJSON, getJSON } from './api';
 
@@ -5,6 +6,7 @@ import { cachedJSON, getJSON } from './api';
 // loads. A null address loads nothing. A kept or prefetched response shows on the
 // first paint, without a loading state. 400 errors show the server's message.
 export function useJSON(url, failure = 'This data could not load. Please try again.') {
+  const t = useTranslation();
   const [response, setResponse] = useState({ url: null, data: null, error: null });
   const [retry, setRetry] = useState(0);
   useEffect(() => {
@@ -19,5 +21,5 @@ export function useJSON(url, failure = 'This data could not load. Please try aga
   if (!url) return { url, data: null, error: null, loading: false, retry: retryLoad };
   const cached = response.url === url ? undefined : cachedJSON(url);
   if (cached !== undefined) return { url, data: cached, error: null, loading: false, retry: retryLoad };
-  return { ...response, loading: response.url !== url, retry: retryLoad };
+  return { ...response, error: t(response.error), loading: response.url !== url, retry: retryLoad };
 }

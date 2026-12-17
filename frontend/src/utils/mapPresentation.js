@@ -1,3 +1,5 @@
+import { formatMessage } from '../i18n/format.js';
+
 import { programs } from './programs.js';
 
 export const MAP_PROGRAMS = ['h1b', 'perm', 'pwd'];
@@ -8,12 +10,12 @@ export const RANK_MINIMUM = { states: 25, metros: 50, counties: 25, cities: 25 }
 
 export const wageNoun = program => program === 'pwd' ? 'prevailing wage' : 'offered wage';
 
-export function mapMetrics(program) {
+export function mapMetrics(program, t = formatMessage) {
   return {
-    count: { label: 'Filings', short: 'Filings', description: 'Number of filings with this worksite.' },
-    perCapita: { label: 'Filings per 100k residents', short: 'Per 100k residents', description: 'Filings per 100,000 residents (Census 2023 population estimates). Adjusts for population size.' },
-    median: { label: `Median annual ${wageNoun(program)}`, short: 'Median wage', description: `Median ${wageNoun(program)}${program === 'pwd' ? '' : ' (lower end of the reported range)'}, converted to a yearly amount: hourly × 2,080, weekly × 52, biweekly × 26, monthly × 12. Shown for places with at least 10 reported wages.` },
-    senior: { label: 'Share at wage Level III or IV', short: 'Level III–IV share', description: 'Share of filings whose prevailing wage level is III or IV (experienced roles), among filings that report a level. Shown for places with at least 10.' },
+    count: { label: t('Filings'), short: t('Filings'), description: t('Number of filings with this worksite.') },
+    perCapita: { label: t('Filings per 100k residents'), short: t('Per 100k residents'), description: t('Filings per 100,000 residents (Census 2023 population estimates). Adjusts for population size.') },
+    median: { label: t('Median annual {0}', t(wageNoun(program))), short: t('Median wage'), description: t('Median {0}{1}, converted to a yearly amount: hourly × 2,080, weekly × 52, biweekly × 26, monthly × 12. Shown for places with at least 10 reported wages.', t(wageNoun(program)), program === 'pwd' ? '' : ' ' + t('(lower end of the reported range)')) },
+    senior: { label: t('Share at wage Level III or IV'), short: t('Level III–IV share'), description: t('Share of filings whose prevailing wage level is III or IV (experienced roles), among filings that report a level. Shown for places with at least 10.') },
   };
 }
 

@@ -1,10 +1,10 @@
 export const defaultCaseSort = program => program === 'h1b' ? 'certification_desc' : 'event_desc';
-export function caseSortOptions(program) {
+export function caseSortOptions(program, t = text => text) {
   const event = program === 'pwd' ? 'Determination date' : program === 'perm' ? 'Decision date' : 'Last action date';
   const fields = [...(program === 'h1b' ? [['certification', 'Certification date']] : []), ['event', event], ['received', 'Received date']];
   return fields.flatMap(([key, label]) => [
-    { value: key + '_desc', label: label + ' · newest first' },
-    { value: key + '_asc', label: label + ' · oldest first' },
+    { value: key + '_desc', label: t(label) + ' ' + t('· newest first') },
+    { value: key + '_asc', label: t(label) + ' ' + t('· oldest first') },
   ]);
 }
 export function readCaseSort(params, program) {

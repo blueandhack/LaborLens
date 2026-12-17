@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n/language.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import { SERIES, compact, formatCount, formatRate, fyLabel, niceMax, seriesValues } from '../utils/uscisPresentation';
 
@@ -23,20 +24,22 @@ const barPath = (x, y, width, height, round) => {
 };
 
 function Tooltip({ row, x, width }) {
+  const t = useTranslation();
   if (!row) return null;
   const values = seriesValues(row);
   const left = x + 250 <= width ? x + 14 : Math.max(0, x - 244);
   return <div className="uscis-tooltip" style={{ left }} role="presentation">
-    <strong>{fyLabel(row.fiscalYear)}{row.partial ? ' · partial year' : ''}</strong>
-    <dl>{SERIES.map(series => <div key={series.key}><dt><i className={`uscis-swatch is-${series.key}`} />{series.label}</dt>
-      <dd>{formatCount(values[series.key].approvals)} approved<small>{formatCount(values[series.key].denials)} denied · {formatRate(values[series.key].rate)}</small></dd></div>)}</dl>
+    <strong>{fyLabel(row.fiscalYear)}{row.partial ? (" " + t("· partial year")) : ''}</strong>
+    <dl>{SERIES.map(series => <div key={series.key}><dt><i className={`uscis-swatch is-${series.key}`} />{t(series.label)}</dt>
+      <dd>{t("{0} approved{1}", formatCount(values[series.key].approvals), <small>{t("{0} denied · {1}", formatCount(values[series.key].denials), formatRate(values[series.key].rate))}</small>)}</dd></div>)}</dl>
   </div>;
 }
 
 // Hit targets span each fiscal year's full column; selecting one filters the page.
 function YearTargets({ rows, x, band, selected, onHover, onSelect, kind, chart }) {
+  const t = useTranslation();
   return rows.map(row => <a key={row.fiscalYear} href={`?fy=${row.fiscalYear}`} className="uscis-hit"
-    aria-label={`${fyLabel(row.fiscalYear)}${row.partial ? ' (partial year)' : ''}: ${kind}. Select to show this fiscal year.`}
+    aria-label={t("{0}{1}: {2}. Select to show this fiscal year.", fyLabel(row.fiscalYear), row.partial ? (" " + t("(partial year)")) : '', kind)}
     onClick={event => { event.preventDefault(); onSelect(row.fiscalYear); }}
     onPointerEnter={event => { if (event.pointerType !== 'touch') onHover({ year: row.fiscalYear, chart }); }} onPointerLeave={() => onHover(null)}
     onFocus={() => onHover({ year: row.fiscalYear, chart })} onBlur={() => onHover(null)}>
@@ -64,6 +67,7 @@ function Patterns({ id }) {
 }
 
 export function ApprovalsChart({ rows, selected, hover, onHover, onSelect }) {
+  const t = useTranslation();
   const [ref, width] = useWidth();
   const id = useId().replace(/:/g, '');
   const band = (width - LEFT - 12) / Math.max(1, rows.length);
@@ -73,7 +77,7 @@ export function ApprovalsChart({ rows, selected, hover, onHover, onSelect }) {
   const barWidth = Math.max(4, Math.min(30, band * 0.62));
   const hovered = rows.find(row => row.fiscalYear === hover?.year);
   return <figure className="uscis-figure">
-    <figcaption><h3 id={`${id}-title`}>Approved workers by fiscal year</h3><p>Petitions USCIS approved on its first decision · stacked by petition type</p></figcaption>
+    <figcaption><h3 id={`${id}-title`}>{t("Approved workers by fiscal year")}</h3><p>{t("Petitions USCIS approved on its first decision · stacked by petition type")}</p></figcaption>
     <div className="uscis-plot" ref={ref}>
       <svg viewBox={`0 0 ${width} ${HEIGHT}`} role="group" aria-labelledby={`${id}-title`}>
         <Patterns id={id} />
@@ -98,6 +102,7 @@ export function ApprovalsChart({ rows, selected, hover, onHover, onSelect }) {
 }
 
 export function DenialRateChart({ rows, selected, hover, onHover, onSelect }) {
+  const t = useTranslation();
   const [ref, width] = useWidth();
   const id = useId().replace(/:/g, '');
   const right = 92; // Room for the line-end labels.
@@ -114,7 +119,7 @@ export function DenialRateChart({ rows, selected, hover, onHover, onSelect }) {
     ends[upper].y = middle - 8; ends[1 - upper].y = middle + 8;
   }
   return <figure className="uscis-figure">
-    <figcaption><h3 id={`${id}-title`}>Denial rate by fiscal year</h3><p>Denied workers as a share of first decisions · zero-based scale</p></figcaption>
+    <figcaption><h3 id={`${id}-title`}>{t("Denial rate by fiscal year")}</h3><p>{t("Denied workers as a share of first decisions · zero-based scale")}</p></figcaption>
     <div className="uscis-plot" ref={ref}>
       <svg viewBox={`0 0 ${width} ${HEIGHT}`} role="group" aria-labelledby={`${id}-title`}>
         <Axis width={width - right + 8} max={max} format={value => formatRate(value)} />
@@ -131,7 +136,7 @@ export function DenialRateChart({ rows, selected, hover, onHover, onSelect }) {
         })}
         {ends.map(({ series, y: labelY }) => labelY !== null && <g key={series.key} className="uscis-end-label">
           <circle className={`uscis-point is-${series.key}`} cx={width - right + 14} cy={labelY - 4} r="4" />
-          <text x={width - right + 24} y={labelY}>{series.label}</text>
+          <text x={width - right + 24} y={labelY}>{t(series.label)}</text>
         </g>)}
         <line className="uscis-baseline" x1={LEFT} x2={width - right + 8} y1={HEIGHT - BOTTOM} y2={HEIGHT - BOTTOM} />
         {hovered && <line className="uscis-crosshair" x1={x(hovered.fiscalYear)} x2={x(hovered.fiscalYear)} y1={TOP} y2={HEIGHT - BOTTOM} />}
@@ -144,13 +149,14 @@ export function DenialRateChart({ rows, selected, hover, onHover, onSelect }) {
 }
 
 export function TrendTable({ rows }) {
-  return <details className="uscis-table-view"><summary>Show these numbers as a table</summary>
+  const t = useTranslation();
+  return <details className="uscis-table-view"><summary>{t("Show these numbers as a table")}</summary>
     <div className="uscis-table-scroll"><table>
-      <caption className="sr-only">Approvals, denials and denial rates by fiscal year</caption>
-      <thead><tr><th scope="col">Fiscal year</th><th scope="col">Initial approvals</th><th scope="col">Initial denials</th><th scope="col">Initial denial rate</th>
-        <th scope="col">Continuing approvals</th><th scope="col">Continuing denials</th><th scope="col">Continuing denial rate</th></tr></thead>
+      <caption className="sr-only">{t("Approvals, denials and denial rates by fiscal year")}</caption>
+      <thead><tr><th scope="col">{t("Fiscal year")}</th><th scope="col">{t("Initial approvals")}</th><th scope="col">{t("Initial denials")}</th><th scope="col">{t("Initial denial rate")}</th>
+        <th scope="col">{t("Continuing approvals")}</th><th scope="col">{t("Continuing denials")}</th><th scope="col">{t("Continuing denial rate")}</th></tr></thead>
       <tbody>{rows.map(row => { const values = seriesValues(row); return <tr key={row.fiscalYear}>
-        <th scope="row">{fyLabel(row.fiscalYear)}{row.partial ? ' (partial)' : ''}</th>
+        <th scope="row">{fyLabel(row.fiscalYear)}{row.partial ? (" " + t("(partial)")) : ''}</th>
         <td>{formatCount(row.initialApprovals)}</td><td>{formatCount(row.initialDenials)}</td><td>{formatRate(values.initial.rate)}</td>
         <td>{formatCount(row.continuingApprovals)}</td><td>{formatCount(row.continuingDenials)}</td><td>{formatRate(values.continuing.rate)}</td>
       </tr>; })}</tbody>

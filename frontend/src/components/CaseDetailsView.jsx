@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n/language.js';
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { getJSON } from "../utils/api";
@@ -51,19 +52,20 @@ const visibleEntries = (record) =>
       value !== "",
   );
 function Field({ entry: [key, value], raw = false, program }) {
+  const t = useTranslation();
   const display =
     !raw &&
     key.includes("DATE") &&
     typeof value === "string" &&
     /^\d{4}-\d{2}-\d{2}T/.test(value)
-      ? formatCaseDate(value)
+      ? formatCaseDate(value, t)
       : typeof value === "object"
         ? JSON.stringify(value)
         : String(value);
   return (
     <div className="detail-item">
       <dt className="detail-key" title={key}>
-        {fieldLabel(key, program)}
+        {t(fieldLabel(key, program))}
       </dt>
       <dd
         className={`detail-value${/CODE|NUMBER|NAICS/.test(key) ? " mono" : ""}`}
@@ -75,6 +77,7 @@ function Field({ entry: [key, value], raw = false, program }) {
 }
 
 export default function CaseDetailsView() {
+  const t = useTranslation();
   const { id } = useParams();
   const location = useLocation();
   const [response, setResponse] = useState({
@@ -126,7 +129,7 @@ export default function CaseDetailsView() {
     return (
       <div className="loading-overlay" role="status">
         <div className="spinner-large" />
-        <h2>Loading case details</h2>
+        <h2>{t("Loading case details")}</h2>
       </div>
     );
   if (!item || response.error)
@@ -134,47 +137,45 @@ export default function CaseDetailsView() {
       <div className="search-state" role="alert">
         <h2>
           {response.error === "missing"
-            ? "Case not found"
-            : "Couldn’t load this case"}
+            ? t("Case not found")
+            : t("Couldn’t load this case")}
         </h2>
         <p>
           {response.error === "missing"
-            ? "This case is not available in the database."
-            : "The connection failed. You can retry or return to your search."}
+            ? t("This case is not available in the database.")
+            : t("The connection failed. You can retry or return to your search.")}
         </p>
         {response.error !== "missing" && (
           <button
             className="btn"
             onClick={() => setRetry((value) => value + 1)}
           >
-            <FiRefreshCw aria-hidden="true" />
-            Try again
-          </button>
+            <FiRefreshCw aria-hidden="true" />{t("Try again")}</button>
         )}
         <Link className="btn btn-secondary" to={back}>
           <FiArrowLeft aria-hidden="true" />
-          {back.startsWith("/employers/") ? "Back to employer" : "Back to results"}
+          {back.startsWith("/employers/") ? t("Back to employer") : t("Back to results")}
         </Link>
       </div>
     );
-  const data = presentCase(item, program);
+  const data = presentCase(item, program, t);
   const entries = visibleEntries(item);
   const grouped = [
     {
-      name: program === "h1b" ? "Case history and dates" : "Case and processing",
+      name: program === "h1b" ? t("Case history and dates") : t("Case and processing"),
       matches: (key) =>
         /^(CASE_|VISA_|RECEIVED_|DECISION_|DETERMINATION_|REDETERMINATION_|WITHDRAWAL_|CENTER_|ORIGINAL_)/.test(
           key,
         ),
     },
-    { name: "Employer", matches: (key) => /^(EMPLOYER_|EMP_)/.test(key) },
+    { name: t("Employer"), matches: (key) => /^(EMPLOYER_|EMP_)/.test(key) },
     {
-      name: "Job, worksite, and wages",
+      name: t("Job, worksite, and wages"),
       matches: (key) =>
         /^(JOB_|PWD_|PW_|WORKSITE_|WAGE_|SOC_|ALT_|BLS_|H2B_)/.test(key),
     },
     {
-      name: "Agent and attorney",
+      name: t("Agent and attorney"),
       matches: (key) => /^(AGENT_|ATTORNEY_)/.test(key),
     },
   ];
@@ -184,7 +185,7 @@ export default function CaseDetailsView() {
       entries: entries.filter(([key]) => group.matches(key)),
     })),
     {
-      name: "Other reported information",
+      name: t("Other reported information"),
       entries: entries.filter(
         ([key]) => !grouped.some((group) => group.matches(key)),
       ),
@@ -200,13 +201,12 @@ export default function CaseDetailsView() {
     <article className="case-details-page">
       <Link className="back-to-results" to={back}>
         <FiArrowLeft aria-hidden="true" />
-        {back.startsWith("/employers/") ? "Back to employer" : "Back to results"}
+        {back.startsWith("/employers/") ? t("Back to employer") : t("Back to results")}
       </Link>
       <header className="case-details-header">
         <div className="case-detail-meta">
           <span className="section-kicker">
-            {programs[program].label} disclosure
-          </span>
+            {t("{0} disclosure", programs[program].label)}</span>
           <span className="mono">{item.CASE_NUMBER}</span>
           <StatusBadge status={data.status} statusClass={data.statusClass} />
         </div>
@@ -214,59 +214,49 @@ export default function CaseDetailsView() {
           {data.employer}
         </h1>
         <p className="detail-job-title">{data.title}</p>
-        {item.EMPLOYER_PROFILE_SLUG && <p className="selected-employer-link"><Link to={'/employers/' + item.EMPLOYER_PROFILE_SLUG}>View this reported employer’s profile</Link></p>}
+        {item.EMPLOYER_PROFILE_SLUG && <p className="selected-employer-link"><Link to={'/employers/' + item.EMPLOYER_PROFILE_SLUG}>{t("View this reported employer’s profile")}</Link></p>}
         <p className="detail-location">
           <FiMapPin aria-hidden="true" />
           {data.location}
           {item.VISA_CLASS && <span>{item.VISA_CLASS}</span>}
         </p>
       </header>
-      {program === "h1b" && <p className="source-note">{programs.h1b.description}</p>}
+      {program === "h1b" && <p className="source-note">{t(programs.h1b.description)}</p>}
       <dl className="case-overview">
         <div>
-          <dt>{programs[program].wageLabel}</dt>
-          <dd>{data.wage === "N/A" ? "Not reported" : data.wage}</dd>
+          <dt>{t(programs[program].wageLabel)}</dt>
+          <dd>{data.wage === "N/A" ? t("Not reported") : data.wage}</dd>
           {item.PWD_OES_WAGE_LEVEL && <span>{item.PWD_OES_WAGE_LEVEL}</span>}
         </div>
         <div>
-          <dt>{programs[program].receivedLabel}</dt>
-          <dd>{formatCaseDate(item.RECEIVED_DATE)}</dd>
+          <dt>{t(programs[program].receivedLabel)}</dt>
+          <dd>{formatCaseDate(item.RECEIVED_DATE, t)}</dd>
         </div>
         <div>
-          <dt>{programs[program].dateLabel}</dt>
-          <dd>{formatCaseDate(data.eventDate)}</dd>
+          <dt>{t(programs[program].dateLabel)}</dt>
+          <dd>{formatCaseDate(data.eventDate, t)}</dd>
         </div>
         {program === "h1b" ? <div>
-          <dt>Original certification</dt>
-          <dd>{data.originalCertificationDate ? formatCaseDate(data.originalCertificationDate) : "Not separately reported"}</dd>
+          <dt>{t("Original certification")}</dt>
+          <dd>{data.originalCertificationDate ? formatCaseDate(data.originalCertificationDate, t) : t("Not separately reported")}</dd>
         </div> : <div>
-          <dt>Receipt to {perm ? "decision" : "determination"}</dt>
-          <dd>{data.elapsed === null ? "Not reported" : `${data.elapsed.toLocaleString()} calendar days`}</dd>
+          <dt>{t("Receipt to {0}", perm ? t("decision") : t("determination"))}</dt>
+          <dd>{data.elapsed === null ? t("Not reported") : t(data.elapsed === 1 ? "{0} calendar day" : "{0} calendar days", data.elapsed.toLocaleString(t.locale))}</dd>
         </div>}
       </dl>
-      {program === "h1b" && <p className="source-note">{programs.h1b.dateExplanation}</p>}
+      {program === "h1b" && <p className="source-note">{t(programs.h1b.dateExplanation)}</p>}
       {source?.url && (
-        <p className="source-note">
-          Source:{" "}
-          <a href={source.url} target="_blank" rel="noreferrer">
-            DOL disclosure, FY{source.fiscalYear}
+        <p className="source-note">{t("Source: {0}. Missing historical values have not been inferred.", <a href={source.url} target="_blank" rel="noreferrer">{t("DOL disclosure, FY{0}", source.fiscalYear)}
             <FiExternalLink aria-hidden="true" />
-          </a>
-          . Missing historical values have not been inferred.
-        </p>
+          </a>)}</p>
       )}
-      {Object.entries(item._DOL_DERIVED_FIELDS || {}).map(([field, derived]) => <p className="source-note" key={field}>{fieldLabel(field, program)}: {derived.reason} <a href={derived.reference} target="_blank" rel="noreferrer">DOL case-number specification</a></p>)}
+      {Object.entries(item._DOL_DERIVED_FIELDS || {}).map(([field, derived]) => <p className="source-note" key={field}>{t(fieldLabel(field, program))}: {derived.reason} <a href={derived.reference} target="_blank" rel="noreferrer">{t("DOL case-number specification")}</a></p>)}
       <WageContext id={String(item._id || id)} program={program} />
       {issues.length > 0 && (
         <details className="source-records source-warning">
-          <summary>
-            Source value issues ({issues.length})
-          </summary>
-          <p>
-            These values could not be interpreted reliably. Their original
-            contents are preserved below.
-          </p>
-          {Object.entries(item._DOL_CELL_RESOLUTIONS || {}).map(([field, resolution]) => <p key={field}>Resolved {fieldLabel(field, program)}: {resolution.reason} The original Excel error is retained below.</p>)}
+          <summary>{t("Source value issues ({0})", issues.length)}</summary>
+          <p>{t("These values could not be interpreted reliably. Their original contents are preserved below.")}</p>
+          {Object.entries(item._DOL_CELL_RESOLUTIONS || {}).map(([field, resolution]) => <p key={field}>{t("Resolved {0}: {1} The original Excel error is retained below.", t(fieldLabel(field, program)), resolution.reason)}</p>)}
           <dl className="details-grid">
             {issues.map((entry) => (
               <Field raw program={program} key={entry[0]} entry={entry} />
@@ -279,14 +269,13 @@ export default function CaseDetailsView() {
           <Link
             className="related-pwd-link"
             to={`/?caseNumber=${encodeURIComponent(item.JOB_OPP_PWD_NUMBER)}`}
-          >
-            Find related PWD case {item.JOB_OPP_PWD_NUMBER}
+          >{t("Find related PWD case {0}", item.JOB_OPP_PWD_NUMBER)}
           </Link>
         </p>
       )}
       <nav
         className="detail-section-nav"
-        aria-label="Case information sections"
+        aria-label={t("Case information sections")}
       >
         {groups.map((group, index) => (
           <a key={group.name} href={`#case-section-${index}`}>
@@ -310,13 +299,8 @@ export default function CaseDetailsView() {
       ))}
       {variants.length > 0 && (
         <details className="source-records">
-          <summary>
-            Additional source records or worksites ({variants.length})
-          </summary>
-          <p>
-            The primary record uses the latest recorded event. Differing rows
-            from the same disclosure are retained below.
-          </p>
+          <summary>{t("Additional source records or worksites ({0})", variants.length)}</summary>
+          <p>{t("The primary record uses the latest recorded event. Differing rows from the same disclosure are retained below.")}</p>
           {variants.map((variant) => (
             <dl className="details-grid alternate-record" key={variant.row}>
               {visibleEntries(variant.data).map((entry) => (

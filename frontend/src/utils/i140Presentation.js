@@ -1,3 +1,5 @@
+import { formatMessage } from '../i18n/format.js';
+
 // USCIS Form I-140 statistics: page state, labels and derived rates.
 export const I140_PATH = '/i140';
 export const I140_STATE_KEYS = ['category', 'country', 'from', 'to', 'compare', 'metric'];
@@ -65,7 +67,7 @@ export function backlogMonths(quarters, index, category) {
   const pending = quarters[index]?.categories[category]?.pending;
   return decided > 0 && Number.isFinite(pending) ? pending / decided * 3 : null;
 }
-export const formatMonths = value => !Number.isFinite(value) ? '—' : value < 1 ? 'under a month' : `${Math.round(value)} ${Math.round(value) === 1 ? 'month' : 'months'}`;
+export const formatMonths = (value, t = formatMessage) => !Number.isFinite(value) ? '—' : value < 1 ? t('under a month') : `${Math.round(value)} ${t(Math.round(value) === 1 ? 'month' : 'months')}`;
 
 // One category over a run of quarters (consecutive entries of allQuarters), with the
 // change in receipts from the same number of quarters just before, when reported.
@@ -89,8 +91,8 @@ export function awaitingColumns(labels, category, level) {
 
 // USCIS fiscal year N runs October N-1 through September N.
 const MONTHS = ['Oct–Dec', 'Jan–Mar', 'Apr–Jun', 'Jul–Sep'];
-export const quarterMonths = (fiscalYear, quarter) => `${MONTHS[quarter - 1]} ${quarter === 1 ? fiscalYear - 1 : fiscalYear}`;
-export const quarterLabel = (fiscalYear, quarter) => `Q${quarter} FY${String(fiscalYear).slice(-2)}`;
+export const quarterMonths = (fiscalYear, quarter, t = formatMessage) => `${t(MONTHS[quarter - 1])} ${quarter === 1 ? fiscalYear - 1 : fiscalYear}`;
+export const quarterLabel = (fiscalYear, quarter, t = formatMessage) => t('Q{0} FY{1}', quarter, String(fiscalYear).slice(-2));
 
 // Filing-year outcomes are published for each preference level only.
 export const levelOf = (categories, code) => categories.find(item => item.code === code)?.level || 'all';

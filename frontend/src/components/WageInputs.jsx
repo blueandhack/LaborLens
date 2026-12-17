@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n/language.js';
 // A combobox shared by the wage level checker and the H-1B lottery odds estimator.
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FiChevronDown } from 'react-icons/fi';
@@ -6,6 +7,7 @@ import { FiChevronDown } from 'react-icons/fi';
 // `browse`, the list opens on focus or with the arrow button even before typing, and
 // `sections` can group the choices under headings.
 export function Combobox({ id, label, value, onChange, sections, onSelect, status, hint, placeholder, render, browse = false, current, keyOf }) {
+  const t = useTranslation();
   const listId = useId();
   const input = useRef(null);
   const [open, setOpen] = useState(false);
@@ -45,7 +47,7 @@ export function Combobox({ id, label, value, onChange, sections, onSelect, statu
             setActive(position => items.length ? (position + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length : -1);
           } else if (event.key === 'Enter' && visible && items.length) { event.preventDefault(); choose(items[Math.max(0, active)]); }
         }} />
-      {browse && <button type="button" className="wage-combobox-toggle" tabIndex={-1} aria-label={visible ? `Close ${label.toLowerCase()} list` : `Show all ${label.toLowerCase()}s`}
+      {browse && <button type="button" className="wage-combobox-toggle" tabIndex={-1} aria-label={visible ? t("Close {0} list", label.toLowerCase()) : t("Show all {0}s", label.toLowerCase())}
         onMouseDown={event => event.preventDefault()} onClick={() => { if (visible) setOpen(false); else { input.current?.focus(); show(); } }}>
         <FiChevronDown aria-hidden="true" />
       </button>}
@@ -55,7 +57,7 @@ export function Combobox({ id, label, value, onChange, sections, onSelect, statu
       <ul id={listId} role="listbox" aria-label={label}>
         {sections.map((section, sectionIndex) => section.label
           ? <li role="group" key={section.label} aria-labelledby={`${listId}-g${sectionIndex}`}>
-            <span className="wage-combobox-group" id={`${listId}-g${sectionIndex}`}>{section.label}</span>
+            <span className="wage-combobox-group" id={`${listId}-g${sectionIndex}`}>{t(section.label)}</span>
             <ul role="presentation">{section.items.map((item, at) => option(item, starts[sectionIndex] + at))}</ul>
           </li>
           : section.items.map((item, at) => option(item, starts[sectionIndex] + at)))}

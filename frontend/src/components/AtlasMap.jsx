@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n/language.js';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { FiMinus, FiPlus, FiRotateCcw } from 'react-icons/fi';
 import { FULL_VIEW, MAP_WIDTH, MAX_VIEW_WIDTH, MIN_VIEW_WIDTH, placeLabels, zoomPath, zoomBoxAt, panBox } from '../utils/mapPresentation';
@@ -160,6 +161,7 @@ const Counties = memo(function Counties({ file, steps, focus, selected, enter, o
 // bubbles: { id, x, y, r (radius at full view, in map units), step, neutral, place, label }.
 function AtlasMap({ view = FULL_VIEW, stateSteps = {}, focusState = '', countyFile = null, countySteps = {}, focusCounty = '',
   bubbles = [], labelLimit = 0, selected = null, onHover, onSelect, label, compact = false }) {
+  const t = useTranslation();
   const handlers = useRef({ onHover, onSelect });
   const [shapes, setShapes] = useState(loadedStates);
   useEffect(() => { if (!shapes) loadStates().then(setShapes).catch(() => {}); }, [shapes]);
@@ -197,9 +199,9 @@ function AtlasMap({ view = FULL_VIEW, stateSteps = {}, focusState = '', countyFi
       </g>}
     </svg>
     <div className="map-zoom-controls">
-      <button type="button" onClick={() => zoomBy(1.6)} disabled={box[2] <= MIN_VIEW_WIDTH + 1e-6} aria-label="Zoom in" title="Zoom in (or scroll on the map)"><FiPlus aria-hidden="true" /></button>
-      <button type="button" onClick={() => zoomBy(1 / 1.6)} disabled={box[2] >= MAX_VIEW_WIDTH - 1e-6} aria-label="Zoom out" title="Zoom out (or scroll on the map)"><FiMinus aria-hidden="true" /></button>
-      {free && <button type="button" onClick={zoom.reset} aria-label="Reset the view" title="Reset the view"><FiRotateCcw aria-hidden="true" /></button>}
+      <button type="button" onClick={() => zoomBy(1.6)} disabled={box[2] <= MIN_VIEW_WIDTH + 1e-6} aria-label={t("Zoom in")} title={t("Zoom in (or scroll on the map)")}><FiPlus aria-hidden="true" /></button>
+      <button type="button" onClick={() => zoomBy(1 / 1.6)} disabled={box[2] >= MAX_VIEW_WIDTH - 1e-6} aria-label={t("Zoom out")} title={t("Zoom out (or scroll on the map)")}><FiMinus aria-hidden="true" /></button>
+      {free && <button type="button" onClick={zoom.reset} aria-label={t("Reset the view")} title={t("Reset the view")}><FiRotateCcw aria-hidden="true" /></button>}
     </div>
   </>);
 }
