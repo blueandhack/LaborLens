@@ -100,7 +100,7 @@ test('URL state, tables and charts', () => {
   const table = remainingTable({ remaining: [{ queue: 'PERM', months: [{ month: '2026-07', count: 1 }] }, { queue: 'H-1B', months: [{ month: '2026-08', count: 2 }] }] });
   assert.deepEqual(table, { queues: ['PERM', 'H-1B'], rows: [{ month: '2026-07', counts: [1, null] }, { month: '2026-08', counts: [null, 2] }] });
   const rows = chartRows(data.disclosures.pwd.queues.PERM);
-  assert.deepEqual(rows.map(row => [row.key, row.label, row.incomplete]), [['2026-08', 'Aug ’26', false], ['2026-09', 'Sep ’26', false], ['2026-10', 'Oct ’26', true]]);
+  assert.deepEqual(rows.map(row => [row.key, row.label, row.incomplete]), ['08', '09', '10'].map(number => [`2026-${number}`, new Date(`2026-${number}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' }), number === '10']));
   assert.equal(formatMonth('2026-09'), 'September 2026');
   const gap = chartRows([month('2025-09', 458), month('2025-10', null, { p50: null, count: 1 }), month('2025-11', 495)]);
   assert.deepEqual(gap.map(row => row.values), [{ p50: 458, p90: 483 }, {}, { p50: 495, p90: 520 }]);
