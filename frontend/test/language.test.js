@@ -15,7 +15,7 @@ test('prerender and new visitors use English regardless of browser preferences',
   let saved;
   t.after(() => { delete globalThis.window; });
   globalThis.window = {
-    navigator: { languages: ['hi-IN', 'es', 'zh-CN'] },
+    navigator: { languages: ['ko-KR', 'th-TH', 'vi-VN', 'hi-IN', 'es', 'zh-CN'] },
     localStorage: { getItem(key) { assert.equal(key, storageKey); return saved; } },
   };
   assert.equal(initialLanguage(), 'en');
@@ -56,6 +56,9 @@ test('translated messages can reorder text and React links without interpreting 
   const hi = await loadTranslation('hi');
   assert.equal(renderToStaticMarkup(hi('Search {0} cases for {1}', 'PWD', link)),
     '<a href="/employers">A &amp; B</a> के PWD केस खोजें');
+  const ko = await loadTranslation('ko-KR');
+  assert.equal(renderToStaticMarkup(ko('Search {0} cases for {1}', 'PWD', link)),
+    '<a href="/employers">A &amp; B</a>의 PWD 사건 검색');
   assert.equal(t('Untranslated {0}', '$& {1}'), 'Untranslated $& {1}');
   assert.equal(await loadTranslation('unknown'), english);
 });
@@ -66,7 +69,8 @@ test('localized presentation keeps record values, query parameters and English m
     CASE_STATUS: 'Certified', PWD_UNIT_OF_PAY: 'Hour', PWD_WAGE_RATE: 55,
   };
   const seo = getCaseSEO(record, 'pwd');
-  const hourly = { es: 'Hora', 'zh-CN': '小时', hi: 'घंटा' };
+  const hourly = { es: 'Hora', 'zh-CN': '小时', hi: 'घंटा', 'ko-KR': '시간', vi: 'giờ', th: 'ชั่วโมง' };
+  assert.deepEqual(Object.keys(hourly).sort(), Object.keys(languages).filter(code => code !== 'en').sort());
   for (const [lang, unit] of Object.entries(hourly)) {
     const t = await loadTranslation(lang);
     const item = presentCase(record, 'pwd', t);
@@ -74,7 +78,9 @@ test('localized presentation keeps record values, query parameters and English m
     assert.equal(item.title, 'Other');
     assert.equal(item.statusClass, 'certified');
     assert.equal(item.wage, `$55 / ${unit}`);
-    assert.notEqual(formatCaseDate('2026-01-01', t), formatCaseDate('2026-01-01'));
+    const date = formatCaseDate('2026-01-01', t);
+    assert.notEqual(date, formatCaseDate('2026-01-01'));
+    assert.match(date, /2026/);
     const options = caseSortOptions('h1b', t);
     assert.deepEqual(options.map(o => o.value), caseSortOptions('h1b').map(o => o.value));
     assert.notEqual(options[0].label, caseSortOptions('h1b')[0].label);

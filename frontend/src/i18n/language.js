@@ -1,7 +1,15 @@
 import { formatMessage } from './format.js';
 import { Fragment, createElement, createContext, useContext } from 'react';
 
-export const languages = { en: 'English', es: 'Español', 'zh-CN': '简体中文', hi: 'हिन्दी' };
+export const languages = {
+  en: 'English',
+  es: 'Español',
+  'zh-CN': '简体中文',
+  hi: 'हिन्दी',
+  'ko-KR': '한국어',
+  vi: 'Tiếng Việt',
+  th: 'ไทย',
+};
 export const storageKey = 'laborlens-language';
 
 export function initialLanguage() {
@@ -18,6 +26,9 @@ export async function loadTranslation(language) {
   if (language === 'es') return translator(language, (await import('./es.json', { with: { type: 'json' } })).default);
   if (language === 'zh-CN') return translator(language, (await import('./zh-CN.json', { with: { type: 'json' } })).default);
   if (language === 'hi') return translator(language, (await import('./hi.json', { with: { type: 'json' } })).default);
+  if (language === 'ko-KR') return translator(language, (await import('./ko-KR.json', { with: { type: 'json' } })).default);
+  if (language === 'vi') return translator(language, (await import('./vi.json', { with: { type: 'json' } })).default);
+  if (language === 'th') return translator(language, (await import('./th.json', { with: { type: 'json' } })).default);
   return english;
 }
 
@@ -35,7 +46,8 @@ function translator(language, messages = {}) {
     );
   }
   t.language = language;
-  t.locale = language === 'en' ? 'en-US' : language === 'es' ? 'es-US' : language;
+  // Keep Thai dates aligned with the Gregorian filing years in the US records.
+  t.locale = { en: 'en-US', es: 'es-US', th: 'th-TH-u-ca-gregory' }[language] ?? language;
   return t;
 }
 
