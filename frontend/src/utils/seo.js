@@ -9,7 +9,7 @@ const SITE_ENTITIES = [
   { '@type': 'WebSite', '@id': `${SITE_ORIGIN}/#website`, url: SITE_ORIGIN + '/', name: SITE_NAME, alternateName: ['Labor Lens', 'laborlens.fyi'], publisher: { '@id': `${SITE_ORIGIN}/#organization` } },
   { '@type': 'Organization', '@id': `${SITE_ORIGIN}/#organization`, name: SITE_NAME, url: SITE_ORIGIN + '/', logo: SITE_ORIGIN + '/icon.png', sameAs: ['https://github.com/blueandhack/LaborLens'] },
 ];
-export const PUBLIC_PATHS = ['/', '/h1b', '/perm', '/h1b-lottery', '/h1b-lottery-odds', '/h1b-approvals', '/i140', '/map', '/wages', '/employers', '/data', '/privacy/', '/terms/'];
+export const PUBLIC_PATHS = ['/', '/h1b', '/perm', '/processing-times', '/h1b-lottery', '/h1b-lottery-odds', '/h1b-approvals', '/i140', '/map', '/wages', '/employers', '/data', '/privacy/', '/terms/'];
 export const SEARCH_RESULT_KEYS = ['company', 'employer', 'employerGroup', 'jobTitle', 'location', 'worksite', 'worksiteState', 'caseNumber', 'determinationYear', 'decisionYear', 'receivedYear', 'page', 'sort'];
 const searchPrograms = { '/': 'pwd', '/perm': 'perm', '/h1b': 'h1b' };
 const descriptions = {
@@ -27,10 +27,11 @@ export function getPageSEO(pathname, search = '') {
     || path === '/h1b-approvals' && ['from', 'to', 'fy', 'state', 'industry', 'q', 'sort', 'page', 'by', 'industries', 'states', 'employers', 'metric'].some(key => params.get(key))
     || path === '/i140' && ['category', 'country', 'from', 'to', 'compare', 'metric'].some(key => params.get(key))
     || path === '/wages' && ['soc', 'place', 'wage', 'unit', 'year', 'ladder'].some(key => params.get(key))
+    || path === '/processing-times' && ['type', 'filed', 'source'].some(key => params.get(key))
     || path === '/h1b-lottery-odds' && ['soc', 'place', 'wage', 'unit', 'degree', 'situation', 'employer', 'registrations', 'selections'].some(key => params.get(key)));
   // The homepage leads with the brand so a search for the name finds it.
   const title = path === '/' && !filtered ? 'LaborLens: H-1B, PERM & Prevailing Wage Data Search' : program ? `${program === 'h1b' ? 'H1B Salary Database & LCA Search' : program === 'perm' ? 'PERM Database & Employer Case Search' : 'Prevailing Wage Determination Search'} | LaborLens`
-    : path === '/employers' ? 'Employer H1B, PERM & Wage Profiles | LaborLens' : path === '/map' ? 'H1B, PERM & Prevailing Wage Map by State and Metro | LaborLens' : path === '/h1b-lottery' ? 'H1B Lottery Results by Year: Registrations, Selections & Odds | LaborLens' : path === '/h1b-lottery-odds' ? 'FY2028 H1B Lottery Odds Calculator: Chance by Wage Level, Degree & Location | LaborLens' : path === '/h1b-approvals' ? 'H1B Approval & Denial Rates by Employer (USCIS Data) | LaborLens' : path === '/i140' ? 'I-140 Approval & Denial Rates, Pending Petitions and Visa Backlog | LaborLens' : path === '/wages' ? 'Prevailing Wage Level Checker: OFLC Level I–IV Wages by Occupation & Area | LaborLens' : path === '/data' ? 'DOL Data Sources & Methodology | LaborLens'
+    : path === '/employers' ? 'Employer H1B, PERM & Wage Profiles | LaborLens' : path === '/map' ? 'H1B, PERM & Prevailing Wage Map by State and Metro | LaborLens' : path === '/h1b-lottery' ? 'H1B Lottery Results by Year: Registrations, Selections & Odds | LaborLens' : path === '/h1b-lottery-odds' ? 'FY2028 H1B Lottery Odds Calculator: Chance by Wage Level, Degree & Location | LaborLens' : path === '/h1b-approvals' ? 'H1B Approval & Denial Rates by Employer (USCIS Data) | LaborLens' : path === '/i140' ? 'I-140 Approval & Denial Rates, Pending Petitions and Visa Backlog | LaborLens' : path === '/wages' ? 'Prevailing Wage Level Checker: OFLC Level I–IV Wages by Occupation & Area | LaborLens' : path === '/processing-times' ? 'PERM & Prevailing Wage Processing Times: Where DOL Is Now | LaborLens' : path === '/data' ? 'DOL Data Sources & Methodology | LaborLens'
       : ['/admin/data', '/import'].includes(path) ? 'Administration | LaborLens'
         : /^\/cases\/[a-f\d]{24}$/i.test(path) ? 'Case Disclosure | LaborLens' : 'Page Not Found | LaborLens';
   const description = path === '/' && !filtered
@@ -43,6 +44,8 @@ export function getPageSEO(pathname, search = '') {
     ? 'Estimate your chance in the FY2028 H-1B lottery by wage level, U.S. master’s degree, occupation, worksite and salary. See best and worst cases and what would raise your odds. An estimate, not USCIS data.'
     : path === '/h1b-approvals'
     ? 'USCIS H-1B petition approvals and denials by fiscal year, employer, state and industry. Compare initial and continuing denial rates from the H-1B Employer Data Hub.'
+    : path === '/processing-times'
+    ? 'How long DOL takes to issue prevailing wage determinations and decide PERM applications: the receipt month DOL is working on, requests still waiting, recent wait times, and an estimate for your filing date.'
     : path === '/wages'
     ? 'Check which OFLC prevailing wage level (I–IV) a salary meets for any occupation and worksite, what that means for H-1B lottery entries, and how the levels changed by year and area.'
     : path === '/map'
@@ -50,7 +53,7 @@ export function getPageSEO(pathname, search = '') {
     : path === '/data'
     ? 'Understand LaborLens H-1B, PERM, and prevailing wage data: DOL sources, historical coverage, reported wage periods, case dates, and validation.'
     : 'Research public U.S. Department of Labor H-1B LCA, PERM labor certification, and prevailing wage disclosure records with LaborLens.';
-  const indexable = Boolean((program || ['/data', '/employers', '/map', '/wages', '/h1b-lottery', '/h1b-lottery-odds', '/h1b-approvals', '/i140'].includes(path)) && !filtered);
+  const indexable = Boolean((program || ['/data', '/employers', '/map', '/wages', '/processing-times', '/h1b-lottery', '/h1b-lottery-odds', '/h1b-approvals', '/i140'].includes(path)) && !filtered);
   return {
     title, description, canonical: indexable ? SITE_ORIGIN + path : null,
     robots: indexable ? 'index, follow' : 'noindex, follow',

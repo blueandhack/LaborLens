@@ -16,6 +16,7 @@ import I140View from './components/I140View';
 import H1bLotteryView from './components/H1bLotteryView';
 import LotteryForecastView from './components/LotteryForecastView';
 import WageLevelsView from './components/WageLevelsView';
+import ProcessingTimesView from './components/ProcessingTimesView';
 import PageSEO from './components/PageSEO';
 import SiteHeader from './components/SiteHeader';
 import { LoadingBar } from './components/Loading';
@@ -73,6 +74,7 @@ function Application(props) {
             <Route path="/" element={<SearchView />} />
             <Route path="/perm" element={<PermSearchView />} />
             <Route path="/h1b" element={<H1bSearchView />} />
+            <Route path="/processing-times" element={<ProcessingTimesView />} />
             <Route path="/data" element={<DataGuide />} />
             <Route path="/map" element={<MapView />} />
             <Route path="/h1b-approvals" element={<UscisView />} />

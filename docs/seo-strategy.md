@@ -36,7 +36,7 @@ These priorities reflect relevance and sampled search results. No paid keyword-v
 
 Use natural H1B / H-1B wording on the same relevant page. Avoid separate near-duplicate pages for each spelling. Keep current search URLs stable during the first release.
 
-Do not initially target live USCIS case tracking, visa approval predictions, current job vacancies, or live processing-time queries. Those intentions extend beyond the historical disclosure product. Broad `prevailing wage` searches also overlap with construction/government-contract wage determinations; qualify our content accordingly.
+Do not initially target live USCIS case tracking, visa approval predictions, or current job vacancies. Processing-time queries (`PERM processing time`, `PWD processing time`) are now served by `/processing-times`, which shows DOL's published queue figures and disclosure-based wait times, never an individual case's status. Those intentions extend beyond the historical disclosure product. Broad `prevailing wage` searches also overlap with construction/government-contract wage determinations; qualify our content accordingly.
 
 ## Verified technical findings
 

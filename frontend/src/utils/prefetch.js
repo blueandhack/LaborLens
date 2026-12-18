@@ -17,6 +17,7 @@ const ROUTES = {
   '/h1b': () => caseSearch('h1b'),
   '/h1b-approvals': () => { const state = readUscisState(empty()); return [uscisOverviewURL(state), uscisEmployersURL(state), uscisBreakdownURL(state)]; },
   '/i140': () => ['/api/i140'],
+  '/processing-times': () => ['/api/processing-times'],
   '/wages': () => ['/api/wages/meta'],
   '/h1b-lottery': () => ['/api/uscis-h1b/lottery'],
   '/h1b-lottery-odds': () => ['/api/uscis-h1b/lottery', '/api/wages/meta'],

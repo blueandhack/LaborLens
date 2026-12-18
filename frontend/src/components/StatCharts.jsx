@@ -108,7 +108,8 @@ function endLabels(series, rows, y) {
 }
 
 // Lines on one zero-based scale; incomplete rows are hollow points on a dashed segment.
-export function Lines({ title, subtitle, rows, series, format = compact, tooltip, describe }) {
+// With breakGaps, a row without a value breaks the line instead of being bridged.
+export function Lines({ title, subtitle, rows, series, format = compact, tooltip, describe, breakGaps = false }) {
   const [ref, width] = useWidth();
   const [hover, setHover] = useState(null);
   const right = series.length > 1 ? 96 : 16;
@@ -125,7 +126,8 @@ export function Lines({ title, subtitle, rows, series, format = compact, tooltip
       {series.map(item => {
         const points = rows.map((row, index) => ({ row, index, value: row.values[item.key] })).filter(point => Number.isFinite(point.value));
         // A segment touching an incomplete point is dashed; the rest are solid.
-        const segments = points.slice(1).map((point, position) => ({ from: points[position], to: point, dashed: Boolean(points[position].row.incomplete || point.row.incomplete) }));
+        const segments = points.slice(1).map((point, position) => ({ from: points[position], to: point, dashed: Boolean(points[position].row.incomplete || point.row.incomplete) }))
+          .filter(segment => !breakGaps || segment.to.index - segment.from.index === 1);
         const path = dashed => segments.filter(segment => segment.dashed === dashed)
           .map(({ from, to }) => `M${x(from.index)},${y(from.value)}L${x(to.index)},${y(to.value)}`).join('');
         return <g key={item.key}>

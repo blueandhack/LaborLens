@@ -7,6 +7,7 @@ export const NAV_GROUPS = [
       { to: '/', label: 'PWD', description: 'Prevailing wage determinations' },
       { to: '/perm', label: 'PERM', description: 'Green card labor certifications' },
       { to: '/h1b', label: 'H-1B LCA', description: 'Labor condition applications and offered wages' },
+      { to: '/processing-times', label: 'Processing times', description: 'How long PWD and PERM take, and where DOL is now' },
     ],
   },
   {
