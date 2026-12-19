@@ -45,6 +45,7 @@
 | **PERM search** | `/perm` | PERM labor certifications, with related PWD lookups |
 | **H-1B LCA search** | `/h1b` | DOL H-1B Labor Condition Applications (H-1B1/E-3 excluded) |
 | **Processing times** | `/processing-times` | Where DOL's PWD and PERM queues are now (checked daily), how long recently decided cases took, and an estimate for a receipt date |
+| **Visa Bulletin** | `/visa-bulletin` | Employment-based cutoff dates by country of birth from USCIS's monthly filing charts (checked daily), how they moved, and a green card timeline for a priority date |
 | **Case details** | `/cases/:id` | Wage and date summaries, grouped disclosure fields, original source values and alternate records |
 | **Employers** | `/employers` | Employer identities merged across programs by normalized name, FEIN and USCIS tax ID |
 | **Worksite map** | `/map` | Filings by state, metro, county, city and ZIP, with pan and zoom |
@@ -209,6 +210,7 @@ Optional encrypted backups and isolated restore testing are covered in the [Goog
 | OFLC prevailing wage levels | [docs/oflc-wages.md](docs/oflc-wages.md) |
 | H-1B lottery results | [docs/h1b-lottery.md](docs/h1b-lottery.md) |
 | PWD and PERM processing times | [docs/processing-times.md](docs/processing-times.md) |
+| Visa Bulletin dates and the green card timeline | [docs/visa-bulletin.md](docs/visa-bulletin.md) |
 | Employer identities | [docs/employers.md](docs/employers.md) |
 | Worksite map | [docs/map.md](docs/map.md) |
 | Search insights | [docs/search-insights.md](docs/search-insights.md) |

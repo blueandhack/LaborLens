@@ -414,3 +414,55 @@ spec:
               limits:
                 cpu: 500m
                 memory: 256Mi
+---
+# USCIS posts its copy of each month's employment-based Visa Bulletin chart (Final Action Dates or
+# Dates for Filing, whichever it designates) a few days after the State Department publishes the
+# bulletin, around mid-month. Daily, read USCIS's list of monthly pages (about 140 KB), import any
+# month not stored yet and re-read the newest two. The first run imports every listed month, about
+# 135 pages two seconds apart. travel.state.gov refuses automated requests, so it is never read.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: laborlens-visa-bulletin-refresh
+  namespace: laborlens
+spec:
+  schedule: "40 5 * * *"
+  timeZone: America/Los_Angeles
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            access-mongodb: "true"
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          nodeSelector:
+            kubernetes.io/hostname: skycat
+          containers:
+          - name: visa-bulletin
+            image: ghcr.io/blueandhack/laborlens-backend:e7ed2bd3e1d50027c48f8cce780b855dd345b64e
+            imagePullPolicy: Always
+            command: ["node", "scripts/refresh-visa-bulletin.js"]
+            env:
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: laborlens-secrets
+                  key: mongodb-app-uri
+            - name: NODE_OPTIONS
+              value: "--max-old-space-size=96"
+            resources:
+              requests:
+                cpu: 20m
+                memory: 96Mi
+              limits:
+                cpu: 500m
+                memory: 256Mi

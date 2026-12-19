@@ -8,6 +8,7 @@ export const NAV_GROUPS = [
       { to: '/perm', label: 'PERM', description: 'Green card labor certifications' },
       { to: '/h1b', label: 'H-1B LCA', description: 'Labor condition applications and offered wages' },
       { to: '/processing-times', label: 'Processing times', description: 'How long PWD and PERM take, and where DOL is now' },
+      { to: '/visa-bulletin', label: 'Visa Bulletin', description: 'Green card cutoff dates and your priority date’s timeline' },
     ],
   },
   {
