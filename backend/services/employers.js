@@ -23,6 +23,8 @@ const singleIdentity = row => ({ ...row, slug: slugFor(row.key), keys: [row.key]
 const cacheIdFor = identity => identity.keys?.length > 1 ? `${identity._id}:names:${identity.scope}` : identity._id;
 const GROUPING_POLICY = 'Related companies and subsidiaries with different names (for example a separate “Services” or “Consulting” entity) are not included. Identical or normalized names can still belong to different legal entities; compare case addresses and source disclosures.';
 let activeProfile = null;
+const DEFER_MS = 24 * 60 * 60 * 1000;
+const isTimeout = error => error?.code === 50 || error?.codeName === 'MaxTimeMSExpired' || /exceeded time limit/i.test(error?.message || '');
 
 async function identitiesReady(db) {
     return Boolean((await db.collection('discovery_state').findOne({ _id: 'employer_identities' }, { projection: { ready: 1 }, maxTimeMS: 1000 }))?.ready);
@@ -41,6 +43,7 @@ async function ensureEmployerIndexes(db) {
     await db.collection('employers').createIndex({ 'programs.h1b.count': -1, _id: 1 });
     for (const program of ['h1b', 'perm', 'pwd']) await db.collection('employers').createIndex(
         { [`programs.${program}.count`]: -1, searchKey: 1, _id: 1 }, { name: `directory_${program}_v1` });
+    await db.collection('employer_profile_requests').createIndex({ requestedAt: 1, _id: 1 });
     await ensureIdentityIndexes(db);
 }
 
@@ -226,7 +229,11 @@ async function getProfile(db, models, slug, { refresh = true } = {}) {
             activeProfile = identity._id;
             void computeProfile(db, models, identity).catch(async error => {
                 console.error('Employer summary failed:', error.message);
-                await db.collection('employer_profile_requests').updateOne({ _id: identity._id }, { $set: { retryAfter: new Date(Date.now() + 60000) } }).catch(() => {});
+                // An employer too large to summarize within a page request's time limit is left
+                // to the nightly job, which allows longer queries, rather than retried each minute.
+                const deferred = isTimeout(error);
+                await db.collection('employer_profile_requests').updateOne({ _id: identity._id }, { $set: {
+                    retryAfter: new Date(Date.now() + (deferred ? DEFER_MS : 60000)), ...(deferred ? { deferredAt: new Date() } : {}) } }).catch(() => {});
             })
                 .finally(() => { activeProfile = null; });
         }
@@ -293,9 +300,8 @@ async function sitemapEmployers(db) {
 // After the featured profiles, prepare missing summaries for the largest
 // employers until the time budget runs out, so coverage grows each night.
 // Existing summaries are left alone; they refresh when visited.
-async function backfillProfiles(db, models, { signal, budgetMs, minFilings = 100, skip = new Set(), onProgress = () => {} } = {}) {
-    if (!(budgetMs > 0) || !await identitiesReady(db)) return 0;
-    const deadline = Date.now() + budgetMs;
+async function backfillProfiles(db, models, { signal, budgetMs, deadline = Date.now() + (budgetMs || 0), minFilings = 100, skip = new Set(), onProgress = () => {} } = {}) {
+    if (!(deadline > Date.now()) || !await identitiesReady(db)) return 0;
     const candidates = await db.collection('employer_identities').find({ total: { $gte: minFilings } }, {
         projection: { key: 1, keys: 1, name: 1, slug: 1, scope: 1, programs: 1 }, sort: { total: -1, _id: 1 }, limit: 50000, maxTimeMS: 30000,
     }).toArray();
@@ -315,9 +321,38 @@ async function backfillProfiles(db, models, { signal, budgetMs, minFilings = 100
     return built;
 }
 
+// Summaries visitors asked for (a missing or day-old snapshot), oldest request first: at
+// least `minimum` of them, then more until the deadline. A failure is logged and the
+// request kept for the next run, so one employer never stops the rest.
+const REQUEST_PAGE = 500;
+async function refreshRequested(db, models, { signal, deadline, minimum = 20, skip = new Set(), onProgress = () => {} } = {}) {
+    let done = 0, failed = 0, after = null;
+    for (;;) {
+        const page = await db.collection('employer_profile_requests').find(after ? { $or: [{ requestedAt: { $gt: after.requestedAt } }, { requestedAt: after.requestedAt, _id: { $gt: after._id } }] } : {},
+            { maxTimeMS: 5000 }).sort({ requestedAt: 1, _id: 1 }).limit(REQUEST_PAGE).toArray();
+        for (const request of page) {
+            if (done + failed >= minimum && Date.now() >= deadline) return { done, failed };
+            signal?.throwIfAborted();
+            after = request;
+            if (skip.has(request._id)) continue;
+            const identity = await resolveIdentity(db, request._id);
+            if (!identity) { await db.collection('employer_profile_requests').deleteOne({ _id: request._id }); continue; }
+            try { await computeProfile(db, models, identity, { signal, maxTimeMS: 120000 }); done++; }
+            catch (error) {
+                signal?.throwIfAborted();
+                failed++;
+                await db.collection('employer_profile_requests').updateOne({ _id: request._id }, { $set: { failedAt: new Date(), error: String(error.message).slice(0, 300) }, $inc: { failures: 1 } });
+                await onProgress({ event: 'profile-failed', employer: identity.name, error: error.message });
+                continue;
+            }
+            await onProgress({ event: 'profile-requested', employer: identity.name, completed: done });
+        }
+        if (page.length < REQUEST_PAGE) return { done, failed };
+    }
+}
+
 async function refreshFeatured(db, models, { signal, maxProfiles = 20, backfillMs = 0, onProgress = () => {} } = {}) {
     const collection = db.collection(await identitiesReady(db) ? 'employer_identities' : 'employers');
-    const requested = await db.collection('employer_profile_requests').find().sort({ requestedAt: 1 }).limit(maxProfiles).toArray();
     const top = await collection.find({ 'programs.h1b.count': { $gt: 0 } }).sort({ 'programs.h1b.count': -1, _id: 1 }).limit(maxProfiles).toArray();
     const synthropic = await collection.find({ searchKey: 'synthropic inc' }).limit(3).toArray();
     const unique = new Map([...synthropic, ...top].map(row => [row._id, row.keys ? row : singleIdentity(row)]));
@@ -334,12 +369,10 @@ async function refreshFeatured(db, models, { signal, maxProfiles = 20, backfillM
         await onProgress({ event: 'profile', employer: identity.name, completed: rank });
     }
     await collection.updateMany({ featured: true, _id: { $nin: featured } }, { $unset: { featured: '', featuredRank: '' } });
-    for (const request of requested) {
-        if (attempted.has(request._id)) continue;
-        const identity = await resolveIdentity(db, request._id);
-        if (identity) await computeProfile(db, models, identity, { signal, maxTimeMS: 120000 });
-        else await db.collection('employer_profile_requests').deleteOne({ _id: request._id });
-    }
-    await backfillProfiles(db, models, { signal, budgetMs: backfillMs, skip: attempted, onProgress });
+    // One budget, counted after the featured profiles, covers requested summaries and then missing ones.
+    const deadline = Date.now() + backfillMs;
+    const requests = await refreshRequested(db, models, { signal, deadline, minimum: maxProfiles, skip: attempted, onProgress });
+    await onProgress({ event: 'profile-requests', ...requests, remaining: await db.collection('employer_profile_requests').countDocuments({}, { maxTimeMS: 5000 }) });
+    await backfillProfiles(db, models, { signal, deadline, skip: attempted, onProgress });
 }
-module.exports = { idFor, slugFor, profileSlugFor, searchKey, publicEmployer, resolveIdentity, ensureEmployerIndexes, listEmployers, suggestions, refreshDirectory, profilePipeline, computeProfile, getProfile, refreshFeatured, backfillProfiles, featuredEmployers, sitemapEmployers, clearEmployerProgram, cacheIdFor };
+module.exports = { idFor, slugFor, profileSlugFor, searchKey, publicEmployer, resolveIdentity, ensureEmployerIndexes, listEmployers, suggestions, refreshDirectory, profilePipeline, computeProfile, getProfile, refreshFeatured, refreshRequested, backfillProfiles, featuredEmployers, sitemapEmployers, clearEmployerProgram, cacheIdFor };

@@ -5,7 +5,7 @@ const express = require('express');
 const { randomUUID } = require('node:crypto');
 const { programs, searchIndexes } = require('../services/searchConfig');
 const { addWorksite, normalizeWorksites } = require('../services/worksites');
-const { refreshDirectory, suggestions, computeProfile, getProfile, slugFor, refreshFeatured } = require('../services/employers');
+const { refreshDirectory, suggestions, computeProfile, getProfile, slugFor, refreshFeatured, refreshRequested } = require('../services/employers');
 const { searchCases, countCases, buildSearch, invalidateCounts } = require('../services/caseSearch');
 const { computeInsights } = require('../services/searchInsights');
 const { createEmployerRoutes } = require('../routes/employers');
@@ -127,6 +127,46 @@ test('employer directory, profiles and indexed worksite search preserve identity
         await connection.db.collection('employer_profile_requests').insertOne({ _id: variants[1]._id, requestedAt: new Date() });
         await refreshFeatured(connection.db, models, { maxProfiles: 1 });
         assert(await connection.db.collection('employer_profiles').findOne({ _id: variants[1]._id }), 'a candidate skipped by the featured limit still needs its requested summary');
+    });
+    await t.test('the nightly job works through every requested summary, and one failure never stops it', async () => {
+        // Models whose summary for "synthropic inc" times out, as a very large employer's does.
+        const timeout = () => Object.assign(new Error('operation exceeded time limit'), { code: 50 });
+        const slow = Object.fromEntries(Object.entries(models).map(([program, Model]) => {
+            const collection = new Proxy(Model.collection, { get(target, key) {
+                if (key === 'aggregate') return (pipeline, options) => { if (JSON.stringify(pipeline[0]).includes('"synthropic inc"')) throw timeout(); return target.aggregate(pipeline, options); };
+                const value = target[key]; return typeof value === 'function' ? value.bind(target) : value;
+            } });
+            return [program, new Proxy(Model, { get(target, key) { if (key === 'collection') return collection; const value = target[key]; return typeof value === 'function' ? value.bind(target) : value; } })];
+        }));
+        const requests = connection.db.collection('employer_profile_requests');
+        const [failing, working] = await Promise.all(['synthropic inc', 'synthropic, inc.'].map(key => connection.db.collection('employers').findOne({ key })));
+        const other = await connection.db.collection('employers').findOne({ key: 'other employer' });
+        await connection.db.collection('employer_profiles').deleteMany({});
+        await requests.deleteMany({});
+        await requests.insertMany([
+            { _id: failing._id, requestedAt: new Date('2026-12-01') },
+            { _id: 'f'.repeat(24), requestedAt: new Date('2026-12-02') },
+            { _id: working._id, requestedAt: new Date('2026-12-03') },
+            { _id: other._id, requestedAt: new Date('2026-12-04') },
+        ]);
+        // Past the deadline, only the minimum is attempted.
+        assert.deepEqual(await refreshRequested(connection.db, slow, { deadline: Date.now() - 1, minimum: 0 }), { done: 0, failed: 0 });
+        const events = [];
+        const result = await refreshRequested(connection.db, slow, { deadline: Date.now() + 60000, minimum: 1, onProgress: event => events.push(event) });
+        assert.deepEqual(result, { done: 2, failed: 1 });
+        assert.deepEqual((await requests.find().toArray()).map(row => [row._id, row.failures]), [[failing._id, 1]], 'built and unknown requests are removed; the failure stays for the next run');
+        assert(await connection.db.collection('employer_profiles').findOne({ _id: other._id }), 'requests after a failure are still built');
+        assert.equal(events.filter(event => event.event === 'profile-failed').length, 1);
+
+        // A page request that times out leaves the summary to the nightly job instead of retrying each minute.
+        await requests.deleteMany({});
+        const before = Date.now();
+        await getProfile(connection.db, slow, failing.slug);
+        let request;
+        for (let i = 0; i < 50 && !request?.retryAfter; i++) { await new Promise(resolve => setTimeout(resolve, 40)); request = await requests.findOne({ _id: failing._id }); }
+        assert(request.deferredAt, 'a timeout is recorded as deferred');
+        assert(request.retryAfter.getTime() - before > 23 * 60 * 60 * 1000, 'the next page-request attempt waits a day');
+        await requests.deleteMany({});
     });
     await t.test('public API, canonical redirects and real missing-page status work together', async () => {
         const app = express(), routes = createEmployerRoutes({ db: () => connection.db, models, render: (url, profile) => `<html><title>${profile?.name || url}</title></html>` });
