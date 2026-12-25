@@ -21,7 +21,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: backend
-        image: ghcr.io/blueandhack/laborlens-backend:b47058ce3e64eb8fde946a4a249633135db82d83
+        image: ghcr.io/blueandhack/laborlens-backend:abdb8831d011ec4e41b586baa3823a0eea32c350
         imagePullPolicy: Always
         securityContext:
           allowPrivilegeEscalation: false
