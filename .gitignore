@@ -39,3 +39,7 @@ frontend/dist/
 # Editor
 .vscode/
 .idea/
+
+# Local ops & Cloudflare Wrangler
+.wrangler/
+ops/update-worker/
