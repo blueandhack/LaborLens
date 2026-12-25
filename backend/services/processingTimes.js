@@ -20,7 +20,7 @@ const SOURCE_URL = process.env.FLAG_PROCESSING_TIMES_URL || 'https://flag.dol.go
 const CASE_STATUS_URL = 'https://flag.dol.gov/case-status-search';
 const COLLECTION = 'dol_processing_times';
 const FLAG_ID = 'flag', DISCLOSURE_ID = 'disclosures';
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 const HISTORY_LIMIT = 120;
 const PWD_QUEUES = ['PERM', 'H-1B', 'H-2B', 'CW-1'];
 
@@ -158,6 +158,9 @@ async function importProcessingTimes(db, parsed, { url = SOURCE_URL, now = new D
 // ---------------------------------------------------------------- Disclosure records
 
 const MONTHS_BACK = { perm: 36, pwd: 24 };
+// The pooled summary covers the last whole year of decisions, which case and employer
+// pages compare against.
+const RECENT_MONTHS = 12;
 const MIN_CASES = 30;
 const MAX_DAYS = 3650;
 const DECIDED = {
@@ -176,13 +179,13 @@ const pwdQueue = { $switch: { branches: [
     { case: { $regexMatch: { input: '$visa', regex: /^CW-1/ } }, then: 'CW-1' },
 ], default: 'Other' } };
 
-// One month of decisions, counted by queue and by whole days waited. Grouping by day
-// keeps the result small and lets the percentiles be exact.
-function monthPipeline(program, from, to) {
+// Decided cases, counted by queue, whole days waited and (for PERM) whether DOL denied
+// them. Grouping by day keeps the result small and lets the percentiles be exact. The
+// same stages measure one month for the national summary and one employer's cases.
+function decisionStages(program) {
     const date = programs[program].date;
     const text = field => ({ $cond: [{ $eq: [{ $type: field }, 'string'] }, field, ''] });
     return [
-        { $match: { [date]: { $gte: from, $lt: to } } },
         { $project: { _id: 0, decided: '$' + date, received: '$RECEIVED_DATE', status: '$CASE_STATUS', ...(program === 'pwd' ? { visa: '$VISA_CLASS' } : {}) } },
         { $match: { status: { $type: 'string' } } },
         { $set: { status: { $toUpper: { $trim: { input: '$status' } } } } },
@@ -193,23 +196,37 @@ function monthPipeline(program, from, to) {
                 { $dateDiff: { startDate: '$received', endDate: '$decided', unit: 'day', timezone: 'UTC' } }, null] },
         } },
         { $group: {
-            _id: { queue: program === 'pwd' ? pwdQueue : 'PERM', days: { $cond: [{ $and: [{ $gte: ['$days', 0] }, { $lte: ['$days', MAX_DAYS] }] }, '$days', null] } },
+            _id: { queue: program === 'pwd' ? pwdQueue : 'PERM', days: { $cond: [{ $and: [{ $gte: ['$days', 0] }, { $lte: ['$days', MAX_DAYS] }] }, '$days', null] },
+                ...(program === 'perm' ? { denied: { $eq: ['$status', 'DENIED'] } } : {}) },
             count: { $sum: 1 },
         } },
     ];
 }
+const monthPipeline = (program, from, to) => [{ $match: { [programs[program].date]: { $gte: from, $lt: to } } }, ...decisionStages(program)];
 
 // Exact percentiles (nearest rank) from a list of [days, count] pairs.
-function summarize(histogram) {
+function summarize(histogram, minCases = MIN_CASES) {
     const sorted = histogram.filter(([days]) => days !== null).sort((a, b) => a[0] - b[0]);
     const measured = sorted.reduce((sum, [, count]) => sum + count, 0);
     const unmeasured = histogram.filter(([days]) => days === null).reduce((sum, [, count]) => sum + count, 0);
     const summary = { count: measured + unmeasured, measured, unmeasured, p10: null, p25: null, p50: null, p75: null, p90: null, mean: null };
-    if (measured < MIN_CASES) return summary;
+    if (measured < minCases) return summary;
     const at = share => { const rank = Math.ceil(share * measured); let seen = 0; for (const [days, count] of sorted) { seen += count; if (seen >= rank) return days; } return sorted.at(-1)[0]; };
     Object.assign(summary, { p10: at(0.1), p25: at(0.25), p50: at(0.5), p75: at(0.75), p90: at(0.9),
         mean: Math.round(sorted.reduce((sum, [days, count]) => sum + days * count, 0) / measured) });
     return summary;
+}
+
+// Rows from decisionStages, as one summary per queue. PERM summaries also count denials.
+function summarizeQueues(rows, program, minCases = MIN_CASES) {
+    const byQueue = {};
+    for (const row of rows) {
+        const entry = byQueue[row._id.queue] ||= { histogram: [], denied: 0 };
+        entry.histogram.push([row._id.days, row.count]);
+        if (row._id.denied) entry.denied += row.count;
+    }
+    return Object.fromEntries(Object.entries(byQueue).filter(([queue]) => queue !== 'Other')
+        .map(([queue, entry]) => [queue, { ...summarize(entry.histogram, minCases), ...(program === 'perm' ? { denied: entry.denied } : {}) }]));
 }
 
 async function latestDecision(Model, program, now) {
@@ -221,10 +238,15 @@ async function latestDecision(Model, program, now) {
 
 async function computeProgram(Model, program, { now = new Date(), signal, pause = 150 } = {}) {
     const latest = await latestDecision(Model, program, now);
-    if (!latest) return { latestDecision: null, queues: {} };
+    if (!latest) return { latestDecision: null, queues: {}, recent: null };
     const hint = await hintFor(Model.collection, indexNames.recent);
     const lastMonth = monthStart(latest.getUTCFullYear(), latest.getUTCMonth());
-    const queues = {};
+    // DOL's quarterly files end on the last day of a month; a latest month that ends
+    // early (a partial file) is marked so the page does not read it as a full month.
+    const incomplete = latest.getUTCDate() < 25;
+    const recentTo = monthStart(lastMonth.getUTCFullYear(), lastMonth.getUTCMonth() - (incomplete ? 1 : 0));
+    const recentFrom = monthStart(recentTo.getUTCFullYear(), recentTo.getUTCMonth() - (RECENT_MONTHS - 1));
+    const queues = {}, pooled = [];
     // Month by month, so each read is short and the database cache is not flooded at once.
     for (let back = MONTHS_BACK[program] - 1; back >= 0; back--) {
         signal?.throwIfAborted();
@@ -233,18 +255,14 @@ async function computeProgram(Model, program, { now = new Date(), signal, pause 
         const rows = await Model.collection.aggregate(monthPipeline(program, from, to < now ? to : now), {
             hint, maxTimeMS: 120000, allowDiskUse: false, comment: 'laborlens-processing-times', signal,
         }).toArray();
-        const byQueue = {};
-        for (const row of rows) (byQueue[row._id.queue] ||= []).push([row._id.days, row.count]);
-        for (const [queue, histogram] of Object.entries(byQueue)) {
-            if (queue === 'Other') continue;
-            // DOL's quarterly files end on the last day of a month; a latest month that ends
-            // early (a partial file) is marked so the page does not read it as a full month.
-            const incomplete = back === 0 && latest.getUTCDate() < 25;
-            (queues[queue] ||= []).push({ month: monthKey(from), ...summarize(histogram), ...(incomplete ? { incomplete: true } : {}) });
-        }
+        if (from >= recentFrom && from <= recentTo) pooled.push(...rows);
+        for (const [queue, summary] of Object.entries(summarizeQueues(rows, program)))
+            (queues[queue] ||= []).push({ month: monthKey(from), ...summary, ...(back === 0 && incomplete ? { incomplete: true } : {}) });
         if (program === 'pwd' && back && pause) await sleep(pause);
     }
-    return { latestDecision: latest.toISOString().slice(0, 10), queues };
+    // The same cases pooled over the last whole year, by queue.
+    const recent = { from: monthKey(recentFrom), to: monthKey(recentTo), queues: summarizeQueues(pooled, program) };
+    return { latestDecision: latest.toISOString().slice(0, 10), queues, recent };
 }
 
 async function importRevisions(db) {
@@ -291,5 +309,5 @@ async function getProcessingTimes(db) {
 
 module.exports = {
     COLLECTION, SOURCE_URL, CASE_STATUS_URL, parseProcessingTimesPage, importProcessingTimes, refreshDisclosureTimes,
-    getProcessingTimes, summarize, monthPipeline, parseMonth, parseAsOf, clearProcessingTimesCache: () => { cached = null; },
+    getProcessingTimes, summarize, summarizeQueues, decisionStages, monthPipeline, DECIDED, SCHEMA_VERSION, parseMonth, parseAsOf, clearProcessingTimesCache: () => { cached = null; },
 };

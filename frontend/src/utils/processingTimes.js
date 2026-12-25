@@ -142,3 +142,57 @@ export function chartRows(months, t) {
     values: month.p50 === null ? {} : { p50: month.p50, p90: month.p90 }, incomplete: Boolean(month.incomplete), month,
   }));
 }
+
+// ---------------------------------------------------------------- One case or employer
+
+// The statuses the disclosure summary measures: withdrawn cases and redeterminations
+// are left out, as the backend does.
+const DECIDED = { perm: ['CERTIFIED', 'CERTIFIED-EXPIRED', 'CERTIFIED - EXPIRED', 'DENIED'], pwd: ['DETERMINATION ISSUED'] };
+export const isDecided = (program, status) => (DECIDED[program] || []).includes(String(status ?? '').trim().toUpperCase());
+// The FLAG queue of a PWD request's visa class (E-3 and H-1B1 requests are H-1B ones).
+export function pwdQueueOf(visa) {
+  const value = String(visa ?? '').trim().toUpperCase();
+  return /^PERM/.test(value) ? 'PERM' : /^(H-1B|E-3)/.test(value) ? 'H-1B' : /^H-2B/.test(value) ? 'H-2B' : /^CW-1/.test(value) ? 'CW-1' : null;
+}
+
+// Where one decided case's days from receipt to decision sit among the cases decided in
+// the same month and queue.
+export function caseTiming(data, { program, status, visa, decided, elapsed }) {
+  if (!['perm', 'pwd'].includes(program) || !isDecided(program, status) || !Number.isFinite(elapsed)) return null;
+  const queue = program === 'perm' ? 'PERM' : pwdQueueOf(visa);
+  const months = data?.disclosures?.[program]?.queues?.[queue];
+  if (!queue || !months?.length) return null;
+  const month = typeof decided === 'string' ? decided.slice(0, 7) : null;
+  const kind = KINDS.find(item => item.program === program && item.queue === queue);
+  const coverage = { from: months[0].month, to: months.at(-1).month };
+  const entry = months.find(row => row.month === month);
+  if (!entry) return { kind, queue, month, elapsed, coverage, entry: null };
+  if (entry.p50 === null) return { kind, queue, month, elapsed, coverage, entry, position: null };
+  const position = elapsed < entry.p10 ? 'fastest' : elapsed < entry.p25 ? 'faster'
+    : elapsed <= entry.p75 ? 'typical' : elapsed <= entry.p90 ? 'slower' : 'slowest';
+  return { kind, queue, month, elapsed, coverage, entry, position, difference: elapsed - entry.p50 };
+}
+
+export const POSITIONS = {
+  fastest: 'Among the fastest tenth of cases decided that month.',
+  faster: 'Faster than about three in four cases decided that month.',
+  typical: 'Within the middle half of cases decided that month.',
+  slower: 'Slower than about three in four cases decided that month.',
+  slowest: 'Among the slowest tenth of cases decided that month.',
+};
+
+// A share as a percentage with one decimal below 10% ("2.4%") and none above ("13%").
+export function formatShare(part, whole, t) {
+  if (!whole) return '—';
+  const value = part / whole * 100;
+  return `${value.toLocaleString(t?.locale || 'en-US', { maximumFractionDigits: value < 10 ? 1 : 0 })}%`;
+}
+
+// An employer's PERM or PWD queues next to the national figures, largest first. A queue
+// the employer has no decided cases in is left out.
+export function employerTimingRows(processing, program) {
+  if (!processing?.queues) return [];
+  return Object.entries(processing.queues).filter(([, own]) => own.count > 0)
+    .map(([queue, own]) => ({ queue, kind: KINDS.find(item => item.program === program && item.queue === queue), own, national: processing.national?.[queue] || null }))
+    .sort((a, b) => b.own.count - a.own.count);
+}

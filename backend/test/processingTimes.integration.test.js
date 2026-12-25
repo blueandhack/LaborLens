@@ -92,6 +92,17 @@ test('processing times from the FLAG page and from disclosure records', { skip: 
         assert.equal(queues.PERM.at(-1).p50, 99);
         assert.equal(queues['H-1B'].at(-1).count, 36);
         assert.equal(queues['H-2B'].at(-1).p50, 35);
+        // The last whole year pooled: August and September, with September's 12 denials.
+        const recent = data.disclosures.perm.recent;
+        assert.deepEqual([recent.from, recent.to], ['2025-10', '2026-09']);
+        assert.equal(recent.queues.PERM.count, 57);
+        assert.equal(recent.queues.PERM.denied, 12);
+        assert.equal(september.denied, 12);
+        assert.equal(recent.queues.PERM.p50, 300);
+        // The PWD file ends September 20, so its year stops at August, before every request.
+        assert.equal(data.disclosures.pwd.recent.to, '2026-08');
+        assert.deepEqual(data.disclosures.pwd.recent.queues, {});
+        assert.equal(queues.PERM.at(-1).denied, undefined);
 
         // Nothing changed since: the summary is kept until an import changes a revision.
         assert.equal((await refreshDisclosureTimes(db, models, { now, pause: 0 })).unchanged, true);
@@ -107,6 +118,9 @@ test('processing times from the FLAG page and from disclosure records', { skip: 
         assert.equal(months.at(-1).month, '2026-10');
         assert.equal(months.at(-1).incomplete, true);
         assert.equal(months.at(-2).incomplete, undefined);
+        // A partial latest month is left out of the pooled year.
+        const recent = (await getProcessingTimes(db)).disclosures.perm.recent;
+        assert.deepEqual([recent.from, recent.to], ['2025-10', '2026-09']);
     });
 
     await t.test('the PERM summary reads only the search index', async () => {

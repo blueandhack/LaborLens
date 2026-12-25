@@ -5,7 +5,10 @@ const { employerPlaces } = require('./map');
 const { hintFor } = require('./indexHints');
 const { idFor, slugFor, searchKey, nameKey, NAME_VERSION, findIdentity, ensureIdentityIndexes } = require('./employerIdentity');
 const { uscisForIdentity } = require('./uscisH1b');
+const processingTimes = require('./processingTimes');
 const VERSION = 1;
+// An employer's median needs fewer cases than a national month's; pages show the count.
+const EMPLOYER_MIN_CASES = 10;
 // Case links use the reported name's own slug; profile routes redirect any
 // included name to its combined identity.
 const profileSlugFor = key => slugFor(key);
@@ -139,14 +142,18 @@ const wageFields = {
     perm: ['JOB_OPP_WAGE_FROM', 'JOB_OPP_WAGE_TO', 'JOB_OPP_WAGE_PER'],
     pwd: ['PWD_WAGE_RATE', 'PWD_WAGE_RATE', 'PWD_UNIT_OF_PAY'],
 };
-function profilePipeline(program, key) {
+// window: the national summary's last whole year ({ from: '2025-10', to: '2026-09' }),
+// over which the employer's own decided PERM or PWD cases are measured.
+function profilePipeline(program, key, window = null) {
     const config = programs[program], [from, to, period] = wageFields[program];
     const date = '$' + config.date;
     const validDate = { $and: [{ $eq: [{ $type: date }, 'date'] }, { $gte: [date, new Date('1901-01-01')] }, { $lt: [date, new Date('2100-01-01')] }] };
     const groupText = field => ({ $cond: [{ $eq: [{ $type: '$' + field }, 'string'] }, { $trim: { input: '$' + field } }, 'Not reported'] });
     const ranked = expression => [{ $group: { _id: expression, count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }, { $limit: 8 }];
     const projected = [config.date, config.state, 'EMPLOYER_CITY', 'EMP_CITY', 'JOB_TITLE', 'CASE_STATUS', from, to, period,
-        ...worksiteFields[program].city, ...worksiteFields[program].state, '_DOL_SOURCE.url', '_DOL_SOURCE.filename', '_DOL_SOURCE.fiscalYear'];
+        ...worksiteFields[program].city, ...worksiteFields[program].state, '_DOL_SOURCE.url', '_DOL_SOURCE.filename', '_DOL_SOURCE.fiscalYear',
+        ...(window ? ['RECEIVED_DATE', 'VISA_CLASS'] : [])];
+    const [fromYear, fromMonth] = window ? window.from.split('-').map(Number) : [], [toYear, toMonth] = window ? window.to.split('-').map(Number) : [];
     return [
         { $match: { [config.company]: Array.isArray(key) ? { $in: key } : key } },
         { $project: Object.fromEntries([...new Set(projected)].map(field => [field, 1])) },
@@ -167,6 +174,8 @@ function profilePipeline(program, key) {
             sources: [{ $match: { '_DOL_SOURCE.url': { $regex: '^https://www\\.dol\\.gov/' } } },
                 { $group: { _id: '$_DOL_SOURCE.url', filename: { $first: '$_DOL_SOURCE.filename' }, fiscalYear: { $first: '$_DOL_SOURCE.fiscalYear' }, count: { $sum: 1 } } },
                 { $sort: { count: -1, _id: 1 } }, { $limit: 12 }],
+            ...(window ? { processing: [{ $match: { [config.date]: { $gte: new Date(Date.UTC(fromYear, fromMonth - 1, 1)), $lt: new Date(Date.UTC(toYear, toMonth, 1)) } } },
+                ...processingTimes.decisionStages(program)] } : {}),
         } },
     ];
 }
@@ -176,9 +185,14 @@ async function computeProfile(db, models, identity, { maxTimeMS = 12000, signal 
     if (!identity.keys) identity = singleIdentity(identity);
     const keys = identity.keys.length > 1 ? identity.keys : identity.keys[0];
     const summaries = {};
+    // The national figures for the last whole year, kept with the employer's own so the
+    // two always describe the same months.
+    const national = await db.collection(processingTimes.COLLECTION).findOne({ _id: 'disclosures', schemaVersion: processingTimes.SCHEMA_VERSION },
+        { projection: { 'perm.recent': 1, 'pwd.recent': 1 }, maxTimeMS: 1000 }).catch(() => null);
     for (const [program, info] of Object.entries(identity.programs || {})) {
         if (!info?.count || !models[program]) continue;
-        const [summary] = await models[program].collection.aggregate(profilePipeline(program, keys), {
+        const window = national?.[program]?.recent?.from ? national[program].recent : null;
+        const [summary] = await models[program].collection.aggregate(profilePipeline(program, keys, window), {
             hint: await hintFor(models[program].collection, indexNames.company), maxTimeMS, allowDiskUse: false, signal, comment: 'laborlens-employer-profile',
         }).toArray();
         const recent = await models[program].collection.find({ [programs[program].company]: Array.isArray(keys) ? { $in: keys } : keys }, {
@@ -187,7 +201,9 @@ async function computeProfile(db, models, identity, { maxTimeMS = 12000, signal 
         // Worksite metros are an enhancement: a slow or failed breakdown never blocks the profile.
         const places = await employerPlaces(db, models[program], program, keys, { maxTimeMS, signal })
             .catch(error => { if (signal?.aborted) throw error; console.error('Employer worksite map failed:', error.message); return null; });
-        summaries[program] = { ...summary, totalCount: summary.total[0]?.count || 0, recent, places };
+        summaries[program] = { ...summary, totalCount: summary.total[0]?.count || 0, recent, places,
+            ...(window ? { processing: { from: window.from, to: window.to, minCases: EMPLOYER_MIN_CASES,
+                queues: processingTimes.summarizeQueues(summary.processing, program, EMPLOYER_MIN_CASES), national: window.queues } } : {}) };
         delete summaries[program].total;
     }
     const snapshot = { _id: cacheIdFor(identity), version: VERSION, summaries, updatedAt: new Date() };

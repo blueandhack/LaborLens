@@ -11,6 +11,7 @@ import {
 import { programs } from "../utils/programs";
 import { StatusBadge } from "./CaseResults";
 import WageContext from "./WageContext";
+import CaseTiming from "./CaseTiming";
 import { presentCase, formatCaseDate } from "../utils/casePresentation";
 import { applyPageSEO, getCaseSEO, getPageSEO } from "../utils/seo.js";
 
@@ -251,6 +252,7 @@ export default function CaseDetailsView() {
           </a>)}</p>
       )}
       {Object.entries(item._DOL_DERIVED_FIELDS || {}).map(([field, derived]) => <p className="source-note" key={field}>{t(fieldLabel(field, program))}: {derived.reason} <a href={derived.reference} target="_blank" rel="noreferrer">{t("DOL case-number specification")}</a></p>)}
+      <CaseTiming program={program} item={item} elapsed={data.elapsed} />
       <WageContext id={String(item._id || id)} program={program} />
       {issues.length > 0 && (
         <details className="source-records source-warning">

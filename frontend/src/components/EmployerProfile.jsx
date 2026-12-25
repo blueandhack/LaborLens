@@ -9,6 +9,7 @@ import { applyPageSEO, getEmployerSEO } from '../utils/seo';
 import NotFound from './NotFound';
 import EmployerPlaces from './EmployerPlaces';
 import EmployerUscis from './EmployerUscis';
+import EmployerTiming from './EmployerTiming';
 import './Employers.css';
 import './MapView.css';
 
@@ -40,6 +41,7 @@ function ProgramProfile({ employer, program, summary }) {
         <p>{t("These are the minimum and maximum reported values, not typical pay, total compensation, or verified payroll amounts.")}</p>
       </section>
     </div>
+    <EmployerTiming program={program} processing={summary.processing} />
     <EmployerPlaces employer={employer} program={program} places={summary.places} />
     <div className="employer-breakdowns"><RankedNames title={t("Common job titles")} rows={summary.jobs} /><RankedNames title={t("Employer addresses")} rows={summary.employers} locations /><RankedNames title={t("Reported primary worksites")} rows={summary.worksites} locations /></div>
     <details className="employer-statuses"><summary>{t("Reported case statuses")}</summary><dl>{summary.statuses.map((row, index) => <div key={index}><dt>{t(row._id) || t("Not reported")}</dt><dd>{number(row.count)}</dd></div>)}</dl><p>{t("Statuses describe DOL applications. They do not establish USCIS visa or green card approvals.")}</p></details>

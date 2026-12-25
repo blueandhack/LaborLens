@@ -99,6 +99,27 @@ test('employer directory, profiles and indexed worksite search preserve identity
         await refreshDirectory(connection.db, models);
         assert.deepEqual((await suggestions(connection.db, 'Synthropic')).map(row => row.id).sort(), before, 'refresh must preserve profile URLs');
     });
+    await t.test('PERM and PWD summaries measure decided cases over the national summary’s year', async () => {
+        const { COLLECTION, SCHEMA_VERSION } = require('../services/processingTimes');
+        await connection.db.collection(COLLECTION).insertOne({ _id: 'disclosures', schemaVersion: SCHEMA_VERSION,
+            perm: { recent: { from: '2024-10', to: '2025-09', queues: { PERM: { count: 100, measured: 100, p25: 300, p50: 400, p75: 500, denied: 3 } } } },
+            pwd: { recent: { from: '2024-10', to: '2025-09', queues: { PERM: { count: 50, measured: 50, p50: 99 } } } } });
+        const employer = await connection.db.collection('employers').findOne({ key: 'synthropic, inc.' });
+        await computeProfile(connection.db, models, employer);
+        const { summaries } = await getProfile(connection.db, models, employer.slug, { refresh: false });
+        // Of 30 PERM cases, the 20 decided June 2025 fall in the year; withdrawals are left out.
+        const perm = summaries.perm.processing;
+        assert.deepEqual([perm.from, perm.to, perm.minCases], ['2024-10', '2025-09', 10]);
+        assert.equal(perm.queues.PERM.count, 10);
+        assert.equal(perm.queues.PERM.p50, 517);
+        assert.equal(perm.queues.PERM.denied, 0);
+        assert.equal(perm.national.PERM.p50, 400);
+        // Certified is not a PWD outcome, so no PWD request is measured.
+        assert.deepEqual(summaries.pwd.processing.queues, {});
+        assert.equal(summaries.pwd.processing.national.PERM.p50, 99);
+        assert.equal(summaries.h1b.processing, undefined);
+        await connection.db.collection(COLLECTION).deleteOne({ _id: 'disclosures' });
+    });
     await t.test('requested profiles outside the featured cap are still materialized', async () => {
         const variants = await connection.db.collection('employers').find({ searchKey: 'synthropic inc' }).limit(3).toArray();
         assert.equal(variants.length, 2);
