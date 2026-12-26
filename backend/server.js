@@ -53,9 +53,22 @@ app.use((error, _req, res, _next) => {
     res.status(500).json({ error: 'Server error' });
 });
 
-// MongoDB connection
-mongoose.connect(MONGO_URI, { autoIndex: process.env.NODE_ENV !== 'production', maxPoolSize: 8,
-    minPoolSize: 0, maxIdleTimeMS: 60000, waitQueueTimeoutMS: 5000, serverSelectionTimeoutMS: 10000 })
+// MongoDB connection. Mongoose gives up for good if the first connection fails, which
+// left the server running but never ready after both nodes rebooted and the database
+// name did not resolve yet. Keep trying until it connects.
+const MONGO_OPTIONS = { autoIndex: process.env.NODE_ENV !== 'production', maxPoolSize: 8,
+    minPoolSize: 0, maxIdleTimeMS: 60000, waitQueueTimeoutMS: 5000, serverSelectionTimeoutMS: 10000 };
+const RETRY_MAX_MS = 30000;
+function connectMongo(attempt = 1) {
+    return mongoose.connect(MONGO_URI, MONGO_OPTIONS).catch(err => {
+        if (shuttingDown) return Promise.reject(err);
+        const delay = Math.min(RETRY_MAX_MS, 1000 * 2 ** attempt);
+        console.error(`MongoDB connection failed (attempt ${attempt}), retrying in ${delay / 1000}s:`, err?.message || err);
+        return new Promise(resolve => setTimeout(resolve, delay).unref())
+            .then(() => (shuttingDown ? Promise.reject(err) : connectMongo(attempt + 1)));
+    });
+}
+connectMongo()
     .then(async () => {
         console.log('Connected to MongoDB');
         // The USCIS approvals page's unfiltered totals take seconds to add up; build them before visitors ask.
