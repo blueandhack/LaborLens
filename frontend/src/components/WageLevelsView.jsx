@@ -1,3 +1,4 @@
+import ResearchHeader from './ResearchHeader';
 import { useTranslation } from '../i18n/language.js';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -5,7 +6,7 @@ import { FiMap, FiRefreshCw } from 'react-icons/fi';
 import { useJSON } from '../utils/useJSON';
 import { resolvedWorksite, searchParams, track } from '../utils/analytics';
 import { useResultTracking } from '../utils/useResultTracking';
-import { PageSkeleton } from './Loading';
+import { PageLoadState, PageSkeleton } from './Loading';
 import { Segmented } from './Compare';
 import { LevelTable, WageLadder } from './WageLadder';
 import WagePreview from './WagePreview';
@@ -135,14 +136,12 @@ export default function WageLevelsView() {
     }, !result.missing && ladder?.yearly ? 1 : 0));
   }, 500);
 
-  const intro = <header className="uscis-intro">
-    <p className="section-kicker">{t("DOL prevailing wages · OFLC wage levels")}</p>
-    <h1>{t("Which wage level is this salary?")}</h1>
-    <p>{t("Look up the Level I–IV prevailing wages the Department of Labor publishes for every occupation and wage area, and see which level a salary meets. Since March 2026 the H-1B cap lottery gives each registration one to four entries by the wage level its offer meets, so the level now matters for the lottery as well as for H-1B and PERM filings. {0} · {1}.", <Link to="/h1b-lottery">{t("Past lottery results by year")}</Link>, <Link to="/h1b-lottery-odds">{t("FY2028 lottery odds estimator")}</Link>)}</p>
-  </header>;
+  const intro = <ResearchHeader source={t("DOL prevailing wages · OFLC wage levels")} title={t("Which wage level is this salary?")}>
+    {t("Look up the Level I–IV prevailing wages the Department of Labor publishes for every occupation and wage area, and see which level a salary meets. Since March 2026 the H-1B cap lottery gives each registration one to four entries by the wage level its offer meets, so the level now matters for the lottery as well as for H-1B and PERM filings. {0} · {1}.", <Link to="/h1b-lottery">{t("Past lottery results by year")}</Link>, <Link to="/h1b-lottery-odds">{t("FY2028 lottery odds estimator")}</Link>)}
+  </ResearchHeader>;
 
-  if (!meta.data) return <article className="uscis-page wage-page">{intro}{meta.error ? <div className="search-state" role="alert"><p>{meta.error}</p>
-    <button className="btn" type="button" onClick={meta.retry}><FiRefreshCw aria-hidden="true" /> {t("Try again")}</button></div> : <PageSkeleton label={t("Loading wage tables…")} controls={4} rows={6} />}</article>;
+  if (!meta.data) return <article className="uscis-page wage-page">{intro}<PageLoadState error={meta.error} retry={meta.retry}
+      label={t("Loading wage tables…")} controls={4} rows={6} /></article>;
   if (!meta.data.current) return <article className="uscis-page wage-page">{intro}<div className="search-state"><h2>{t("Wage tables are being prepared")}</h2><p>{t("Please check back soon.")}</p></div></article>;
 
   return <article className="uscis-page wage-page">

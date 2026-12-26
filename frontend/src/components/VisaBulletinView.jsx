@@ -1,10 +1,11 @@
+import ResearchHeader from './ResearchHeader';
 import { useTranslation } from '../i18n/language.js';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FiArrowRight, FiExternalLink, FiRefreshCw } from 'react-icons/fi';
+import { FiArrowRight, FiExternalLink } from 'react-icons/fi';
 import { useJSON } from '../utils/useJSON';
 import { useResultTracking } from '../utils/useResultTracking';
 import { track } from '../utils/analytics';
-import { PageSkeleton } from './Loading';
+import { PageLoadState } from './Loading';
 import { Legend, Lines } from './StatCharts';
 import { PROCESSING_PATH, PROCESSING_URL, formatDate, formatMonth, formatNumber, localDay } from '../utils/processingTimes';
 import {
@@ -175,15 +176,13 @@ export default function VisaBulletinView() {
   const update = changes => setParams(writeState({ ...state, ...changes }), { replace: true });
   const { data, error, retry } = useJSON(BULLETIN_URL, FAILURE);
   const { data: processing } = useJSON(PROCESSING_URL);
-  const intro = <header className="pt-intro">
-    <p className="section-kicker">{t("Visa Bulletin")}</p>
-    <h1>{t("Visa Bulletin dates and your green card timeline")}</h1>
-    <p>{t("Employment-based green cards are limited each year and by country of birth, so most workers wait for their priority date to become current in the State Department’s monthly Visa Bulletin. See where the cutoffs stand, how far they moved, and what that means for your priority date.")}</p>
-  </header>;
+  const intro = <ResearchHeader source={t("Visa Bulletin")} title={t("Visa Bulletin dates and your green card timeline")}>
+    {t("Employment-based green cards are limited each year and by country of birth, so most workers wait for their priority date to become current in the State Department’s monthly Visa Bulletin. See where the cutoffs stand, how far they moved, and what that means for your priority date.")}
+  </ResearchHeader>;
 
   if (!data) return <article className="pt-page">{intro}
-    {error ? <div className="search-state" role="alert"><p>{error}</p><button className="btn" type="button" onClick={retry}><FiRefreshCw aria-hidden="true" /> {t("Try again")}</button></div>
-      : <PageSkeleton label={t("Loading Visa Bulletin dates…")} controls={3} stats={3} chart rows={5} />}</article>;
+    <PageLoadState error={error} retry={retry}
+      label={t("Loading Visa Bulletin dates…")} controls={3} stats={3} chart rows={5} /></article>;
   if (!data.months.length) return <article className="pt-page">{intro}
     <div className="search-state"><h2>{t("Visa Bulletin dates are being imported")}</h2><p>{t("They will appear after the next daily check.")}</p></div></article>;
 

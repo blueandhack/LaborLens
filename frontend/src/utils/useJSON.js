@@ -17,9 +17,12 @@ export function useJSON(url, failure = 'This data could not load. Please try aga
       .catch(error => { if (!controller.signal.aborted) setResponse({ url, data: null, error: error.status === 400 ? error.message : failure }); });
     return () => controller.abort();
   }, [url, retry, failure]);
-  const retryLoad = () => setRetry(value => value + 1);
+  const retryLoad = () => {
+    setResponse({ url: null, data: null, error: null });
+    setRetry(value => value + 1);
+  };
   if (!url) return { url, data: null, error: null, loading: false, retry: retryLoad };
   const cached = response.url === url ? undefined : cachedJSON(url);
   if (cached !== undefined) return { url, data: cached, error: null, loading: false, retry: retryLoad };
-  return { ...response, error: t(response.error), loading: response.url !== url, retry: retryLoad };
+  return { ...response, error: response.url === url ? t(response.error) : null, loading: response.url !== url, retry: retryLoad };
 }

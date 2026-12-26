@@ -225,7 +225,7 @@ const ImportView = () => {
             <section className="admin-login-intro" aria-labelledby="admin-login-heading">
                 <span className="admin-login-mark" aria-hidden="true"><FiDatabase /></span>
                 <p className="section-kicker">LaborLens administration</p>
-                <h2 id="admin-login-heading">Data management</h2>
+                <h1 id="admin-login-heading">Data management</h1>
                 <p>Monitor DOL imports, inspect validation reports, and manage the disclosure archive.</p>
                 <dl className="admin-login-guide">
                     <div><dt>Monitor imports</dt><dd>Live progress for H-1B, PWD, and PERM releases.</dd></div>
@@ -235,7 +235,7 @@ const ImportView = () => {
             </section>
             <section className="admin-login-form" aria-labelledby="admin-sign-in-heading">
                 <FiShield aria-hidden="true" className="admin-form-icon" />
-                <h3 id="admin-sign-in-heading">{challenge ? 'Two-factor sign-in' : 'Administrator sign-in'}</h3>
+                <h2 id="admin-sign-in-heading">{challenge ? 'Two-factor sign-in' : 'Administrator sign-in'}</h2>
                 <p className="admin-help">{challenge ? 'Enter the six-digit code from your authenticator app.' : 'Use your LaborLens administrator account.'}</p>
                 {authError && <p className="import-notice error" role="alert">{authError}</p>}
                 {!challenge && <form onSubmit={handleLogin} className="admin-form-stack">
@@ -255,7 +255,7 @@ const ImportView = () => {
 
     return <div className="import-container admin-page">
         <header className="admin-page-heading">
-            <div><p className="section-kicker">Administration</p><h2>Data management</h2><p>Monitor the site’s data, background jobs, backups and access.</p></div>
+            <div><p className="section-kicker">Administration</p><h1>Data management</h1><p>Monitor the site’s data, background jobs, backups and access.</p></div>
             <button onClick={handleLogout} className="btn btn-secondary admin-sign-out"><FiLogOut aria-hidden="true" /> Sign out</button>
         </header>
         {adminNotice && <p className="import-notice warning" role="status">{adminNotice} <button type="button" className="sec-text-button" onClick={() => setAdminNotice('')}>Dismiss</button></p>}
@@ -268,22 +268,16 @@ const ImportView = () => {
         {section === 'automatic' && <AutomaticImports status={autoStatus} error={autoStatusError} refreshing={isRefreshing} onRefresh={fetchAutoStatus} />}
 
         <section aria-labelledby="manual-upload-heading" hidden={section !== 'manual'}>
-            <div className="admin-section-heading"><div><p className="section-kicker">Dataset maintenance</p><h3 id="manual-upload-heading">Manual upload</h3><p className="admin-help">Import a specific DOL release or recover a missing dataset.</p></div></div>
+            <div className="admin-section-heading"><div><p className="section-kicker">Dataset maintenance</p><h2 id="manual-upload-heading">Manual upload</h2><p className="admin-help">Import a specific DOL release or recover a missing dataset.</p></div></div>
             <div className="admin-manual-layout">
-                <aside className="admin-upload-guide" aria-label="Upload guidance">
-                    <h4>Before you upload</h4>
-                    <ol><li>Choose the program that matches your workbook.</li><li>Select an original DOL .xlsx disclosure file, up to 768 MB.</li><li>Start the import and follow its validation and processing log.</li></ol>
-                    <p className="admin-help">Every row is validated before import. Existing case numbers are updated.</p>
-                    {autoStatus?.active && <p role="status" className="import-notice warning">{autoStatus.active.label} is running. Wait for it to finish before starting a manual import.</p>}
-                    <details className="import-danger-zone"><summary>Delete dataset records</summary><p>This removes all {dataType === 'h1b' ? 'H-1B' : dataType.toUpperCase()} cases. This cannot be undone.</p><button className="btn btn-danger" onClick={onClearData} disabled={isUploading || isClearing || Boolean(autoStatus?.active)}>{isClearing ? 'Deleting…' : `Delete all ${dataType.toUpperCase()} records`}</button></details>
-                </aside>
                 <div className="manual-upload-form">
+                    {autoStatus?.active && <p role="status" className="import-notice warning">{autoStatus.active.label} is running. Wait for it to finish before starting a manual import.</p>}
                     <fieldset className="import-program-selector" disabled={isUploading || isClearing}><legend>Dataset program</legend>
                         {['pwd', 'perm', 'h1b'].map(type => <label key={type}><input type="radio" name="dataType" value={type} checked={dataType === type} onChange={event => setDataType(event.target.value)} /><span>{type === 'h1b' ? 'H-1B' : type.toUpperCase()}</span></label>)}
                     </fieldset>
                     <button type="button" disabled={isUploading || isClearing} className={`drop-zone ${isDragActive ? 'active' : ''}`} onDragEnter={handleDrag} onDragLeave={handleDrag} onDragOver={handleDrag} onDrop={handleDrop} onClick={() => fileInputRef.current?.click()}>
                         <FiUploadCloud className="upload-icon" aria-hidden="true" />
-                        {file ? <span className="upload-file"><strong>{file.name}</strong><span>{(file.size / 1024 / 1024).toFixed(2)} MB · select to replace</span></span> : <span className="upload-file"><strong>Drop your .xlsx workbook here</strong><span>or select to browse your files</span></span>}
+                        {file ? <span className="upload-file"><strong>{file.name}</strong><span>{(file.size / 1024 / 1024).toFixed(2)} MB · select to replace</span></span> : <span className="upload-file"><strong>Drop your .xlsx workbook here</strong><span>Browse files · up to 768 MB</span></span>}
                     </button>
                     {uploadError && <p className="import-notice error" role="alert">{uploadError}</p>}
                     <input type="file" accept=".xlsx" aria-label="DOL disclosure workbook" className="sr-only" tabIndex={-1} disabled={isUploading || isClearing} ref={fileInputRef} onChange={event => selectFile(event.target.files?.[0])} />
@@ -295,11 +289,17 @@ const ImportView = () => {
                     </section>}
                     {(logs.length > 0 || isUploading) && <div className="progress-console" tabIndex={0} aria-label="Import activity log">{logs.map((log, index) => <div key={index}>{log}</div>)}{isUploading && progress.percentage < 100 && <span aria-hidden="true">_</span>}<div ref={logsEndRef} /></div>}
                 </div>
+                <aside className="admin-upload-guide" aria-label="Upload guidance">
+                    <h4>Before you upload</h4>
+                    <ol><li>Choose the program that matches your workbook.</li><li>Select an original DOL .xlsx disclosure file, up to 768 MB.</li><li>Start the import and follow its validation and processing log.</li></ol>
+                    <p className="admin-help">Every row is validated before import. Existing case numbers are updated.</p>
+                </aside>
             </div>
+            <details className="import-danger-zone"><summary>Delete dataset records</summary><p>This removes all {dataType === 'h1b' ? 'H-1B' : dataType.toUpperCase()} cases. This cannot be undone.</p><button className="btn btn-danger" onClick={onClearData} disabled={isUploading || isClearing || Boolean(autoStatus?.active)}>{isClearing ? 'Deleting…' : `Delete all ${dataType.toUpperCase()} records`}</button></details>
         </section>
 
         {section === 'security' && <section aria-labelledby="access-security-heading">
-            <div className="admin-section-heading"><div><p className="section-kicker">Administrator controls</p><h3 id="access-security-heading">Access & security</h3><p className="admin-help">Your account, two-factor sign-in, signed-in sessions and sign-in history.</p></div></div>
+            <div className="admin-section-heading"><div><p className="section-kicker">Administrator controls</p><h2 id="access-security-heading">Access & security</h2><p className="admin-help">Your account, two-factor sign-in, signed-in sessions and sign-in history.</p></div></div>
             <AccessSecurity onSignOut={handleLogout}
                 onTokenChange={(token, username) => { localStorage.setItem('adminToken', token); localStorage.setItem('adminUsername', username); setAdminUsername(username); }} />
         </section>}

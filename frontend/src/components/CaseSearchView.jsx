@@ -9,11 +9,15 @@ import {
   FiArrowLeft,
   FiArrowRight,
   FiGrid,
+  FiInfo,
+  FiRotateCcw,
+  FiChevronDown,
   FiList,
   FiSearch,
   FiX,
   FiRefreshCw,
   FiSliders,
+  FiSidebar,
   FiBarChart2,
 } from "react-icons/fi";
 import CaseResults from "./CaseResults";
@@ -29,6 +33,7 @@ import {
   writeSearchState,
 } from "../utils/searchState";
 
+const DESKTOP_QUERY = "(min-width: 1024px)";
 const SearchInsights = lazy(() => import("./SearchInsights"));
 
 const savedView = () => {
@@ -83,7 +88,7 @@ function SearchFilters({
             autoComplete="off"
           />
         </label>
-        <label htmlFor="search-worksite">{t("Worksite location")}<input id="search-worksite" name="worksite" className="search-input" placeholder={!worksiteReady ? t("Worksite search preparing…") : draft.worksiteState ? t("Primary worksite city") : t("Primary worksite city or state")}
+        <label htmlFor="search-worksite">{t("Worksite location")}<input id="search-worksite" name="worksite" className="search-input" placeholder={!worksiteReady ? t("Worksite search preparing…") : draft.worksiteState ? t("Primary worksite city") : t("City or state")}
             value={draft.worksite || ''} onChange={edit('worksite')} disabled={!worksiteReady} autoComplete="off" />
         </label>
         <label htmlFor="search-location">{t("Employer location")}<input
@@ -108,7 +113,10 @@ function SearchFilters({
           )}
         >
           <summary>
-            <FiSliders aria-hidden="true" />{t("Case number, dates and worksite state")}</summary>
+            <FiSliders aria-hidden="true" />
+            <span className="full-label">{t("Case number, dates and worksite state")}</span>
+            <span className="compact-label">{t("More filters")}</span>
+          </summary>
           <div className="advanced-search-fields">
             <label htmlFor="search-case">{t("Case number")}<input
                 id="search-case"
@@ -180,7 +188,9 @@ function SearchFilters({
         </details>
         <div className="search-actions">
           <button
-            className="btn btn-secondary"
+            className="btn btn-secondary search-reset"
+            title={t("Reset")}
+            aria-label={t("Reset")}
             type="button"
             onClick={() => {
               setDraft(
@@ -188,18 +198,21 @@ function SearchFilters({
               );
               onClear();
             }}
-          >{t("Reset")}</button>
+          >
+            <FiRotateCcw className="compact-label" aria-hidden="true" />
+            <span className="full-label">{t("Reset")}</span>
+          </button>
           <button
             className="btn search-submit"
             type="submit"
             disabled={loading}
           >
             <FiSearch aria-hidden="true" />
-            {loading ? t("Searching…") : t("Search cases")}
+            <span className="full-label">{loading ? t("Searching…") : t("Search cases")}</span>
+            <span className="compact-label">{loading ? t("Searching…") : t("Search")}</span>
           </button>
         </div>
       </div>
-      <p className="search-hint">{t("Search by the beginning of a name, title, city, or case number. Employer names tolerate punctuation and spacing differences. Combine fields to narrow your results. Employer location is the business address; worksite location is the reported primary worksite. With a worksite state selected, worksite location matches the city. Missing worksites are not inferred.")}</p>
     </form>
   );
 }
@@ -218,6 +231,7 @@ export default function CaseSearchView({ program }) {
   const [retry, setRetry] = useState(0);
   const [countRetry, setCountRetry] = useState(0);
   const [countResponse, setCountResponse] = useState({ key: null, totalCount: null, error: null });
+  const [filtersHidden, setFiltersHidden] = useState(false);
   const [insightsOpen, setInsightsOpen] = useState(false);
   const [response, setResponse] = useState({
     key: null,
@@ -226,9 +240,12 @@ export default function CaseSearchView({ program }) {
   });
   const [preference, setPreference] = useState(savedView);
   const [wide, setWide] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia("(min-width: 1280px)").matches,
+    () => typeof window !== 'undefined' && window.matchMedia(DESKTOP_QUERY).matches,
   );
+  const resultsPanel = useRef(null);
   const resultsHeading = useRef(null);
+  const resultsContent = useRef(null);
+  const pendingColumnSort = useRef(false);
   const filtersPanel = useRef(null);
   const config = programs[program];
   const endpoint = config.endpoint;
@@ -279,7 +296,7 @@ export default function CaseSearchView({ program }) {
   }, [program]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1280px)");
+    const media = window.matchMedia(DESKTOP_QUERY);
     const listener = (event) => setWide(event.matches);
     media.addEventListener("change", listener);
     return () => media.removeEventListener("change", listener);
@@ -356,6 +373,17 @@ export default function CaseSearchView({ program }) {
     setParams(writeSearchState(nextFilters, nextPage, nextLimit, nextView, nextSort), {
       replace,
     });
+  const changeSort = next => update(filters, 1, limit, viewParam, false, next);
+  useEffect(() => {
+    if (loading || !pendingColumnSort.current) return;
+    pendingColumnSort.current = false;
+    // Replacing the loading skeleton also replaces the focused header button.
+    if (document.activeElement === document.body) {
+      const button = resultsContent.current?.querySelector("th[aria-sort] button");
+      (button || resultsHeading.current)?.focus({ preventScroll: wide });
+    }
+  }, [loading, sort, wide]);
+
   const changeView = (next) => {
     setPreference(next);
     try {
@@ -371,18 +399,25 @@ export default function CaseSearchView({ program }) {
       1,
       limit,
     );
-  const scrollToResults = () => {
+  const pendingScroll = useRef(null);
+  useEffect(() => {
+    if (!pendingScroll.current) return;
+    // Wait for the new filters to collapse before measuring the scroll target.
+    const target = pendingScroll.current === "filters" ? filtersPanel : wide ? resultsPanel : resultsHeading;
+    pendingScroll.current = null;
     resultsHeading.current?.focus({ preventScroll: true });
-    resultsHeading.current?.scrollIntoView({
+    const top = target.current?.getBoundingClientRect().top;
+    if (wide && top >= 0 && top < window.innerHeight / 2) return;
+    target.current?.scrollIntoView({
       block: "start",
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? "instant"
         : "smooth",
     });
-  };
+  }, [location.key, wide]);
   const changePage = (next) => {
+    pendingScroll.current = "results";
     update(filters, next);
-    requestAnimationFrame(scrollToResults);
   };
   const count = data?.totalCount ?? (countResponse.key === countKey ? countResponse.totalCount : null);
   const [submission, setSubmission] = useState(null);
@@ -408,17 +443,20 @@ export default function CaseSearchView({ program }) {
       <div className="search-page-heading">
         <div>
           <h1>{t(config.title)}</h1>
-          <p>
-            {t(config.subtitle)}
-          </p>
+          <p className={program === "h1b" ? "h1b-subtitle" : undefined}>{t(config.subtitle)}</p>
         </div>
         <details className="data-guide">
-          <summary>{t("About this data")}</summary>
+          <summary title={t("About this data")}>
+            <FiInfo aria-hidden="true" />
+            <span>{t("About this data")}</span>
+          </summary>
           <div>
             <p>
               {t(config.description)}
             </p>
+            <p>{t("Search by the beginning of a name, title, city, or case number. Employer names tolerate punctuation and spacing differences. Combine fields to narrow your results. Employer location is the business address; worksite location is the reported primary worksite. With a worksite state selected, worksite location matches the city. Missing worksites are not inferred.")}</p>
             {config.dateExplanation && <p>{t(config.dateExplanation)}</p>}
+            {program === 'h1b' && sort.startsWith('certification_') && <p>{t("Certification uses the determination date for Certified cases and the reported original certification date for other statuses. Missing certification dates appear last; withdrawal dates are not substituted.")}</p>}
             <p>{t("Year filters use the actual receipt or {0} date, not the disclosure’s fiscal year. Historical coverage is expanding; missing dates and pay periods are shown as not reported.", t(config.event))}</p>
             <a
               href="https://www.dol.gov/agencies/eta/foreign-labor/performance"
@@ -428,11 +466,16 @@ export default function CaseSearchView({ program }) {
             <p><Link to="/data">{t("Read our data sources and methodology")}</Link></p>
           </div>
         </details>
+        <button type="button" className="filter-panel-toggle" aria-controls="case-filters"
+          aria-expanded={!filtersHidden} onClick={() => setFiltersHidden(hidden => !hidden)}>
+          <FiSidebar aria-hidden="true" />
+          {filtersHidden ? t("Show filters") : t("Hide filters")}
+        </button>
       </div>
       {program === "h1b" && <p className="inline-notice search-program-note">{t("DOL labor condition applications · case counts are applications, not workers or visa approvals.")}</p>}
-      <div className="search-workspace">
-      <aside className="search-filter-panel" aria-label={t("Search filters")}>
-      <div className="filter-panel-heading"><p className="section-kicker">{t("Refine your results")}</p><h3>{t("Search filters")}</h3></div>
+      <div className={`search-workspace${filtersHidden ? " filters-hidden" : ""}`}>
+      <aside id="case-filters" className="search-filter-panel" aria-label={t("Search filters")}>
+      <h2 className="filter-panel-heading"><FiSliders aria-hidden="true" />{t("Search filters")}</h2>
       <details
         ref={filtersPanel}
         className={`search-controls${activeFilters.length ? " has-filters" : ""}`}
@@ -443,15 +486,14 @@ export default function CaseSearchView({ program }) {
           <FiSearch aria-hidden="true" />{t("Search filters{0}", activeFilters.length > 0 && <span className="filter-count">{activeFilters.length === 1 ? t("1 applied") : t("{0} applied", activeFilters.length)}</span>)}
         </summary>
         <SearchFilters
-          key={`${program}-${filtersKey}-${params.size ? "filtered" : location.key}`}
           initialValues={filters}
           program={program}
           years={years}
           loading={loading}
           worksiteReady={Boolean(worksites[program]?.ready)}
           onSearch={(next) => {
+            pendingScroll.current = wide ? "results" : "filters";
             submit(next);
-            requestAnimationFrame(scrollToResults);
           }}
           onClear={reset}
         />
@@ -466,7 +508,7 @@ export default function CaseSearchView({ program }) {
         </p>
       )}
       </aside>
-      <div className="search-results-panel">
+      <div ref={resultsPanel} className="search-results-panel">
       {activeFilters.length > 0 && (
         <div className="active-filters" aria-label={t("Applied filters")}>
           <FiSliders aria-hidden="true" />
@@ -505,7 +547,7 @@ export default function CaseSearchView({ program }) {
                 : currentPage > 1
                   ? t("Page outside available results")
                   : t("No matching records")}
-              <span aria-hidden="true"> · </span>{sortLabel}
+              <span className="compact-sort-label"> · {sortLabel}</span>
             </p>
           )}
           {data && count === null && (
@@ -519,26 +561,33 @@ export default function CaseSearchView({ program }) {
           )}
         </div>
         <div className="result-controls">
-          <label className="result-sort">{t("Sort by")}<select className="search-input" aria-label={t("Sort cases")} value={sort}
-              onChange={event => update(filters, 1, limit, viewParam, false, event.target.value)}>
+          <label className="result-sort">
+            <span className="full-label">{t("Sort by")}</span>
+            <span className="compact-label">{t("Sort")} <FiChevronDown aria-hidden="true" /></span>
+            <select className="search-input" aria-label={t("Sort cases")} value={sort}
+              onChange={event => changeSort(event.target.value)}>
               {sortOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </label>
           <div className="view-switch" role="group" aria-label={t("Results layout")}>
             <button
               type="button"
+              aria-label={t("Table")}
+              title={t("Table")}
               aria-pressed={view === "table"}
               onClick={() => changeView("table")}
             >
-              <FiList aria-hidden="true" />{t("Table")}</button>
+              <FiList aria-hidden="true" /><span className="full-label">{t("Table")}</span></button>
             <button
               type="button"
+              aria-label={t("Cards")}
+              title={t("Cards")}
               aria-pressed={view === "cards"}
               onClick={() => changeView("cards")}
             >
-              <FiGrid aria-hidden="true" />{t("Cards")}</button>
+              <FiGrid aria-hidden="true" /><span className="full-label">{t("Cards")}</span></button>
           </div>
-          <label className="page-size">{t("Per page")}<select
+          <label className="page-size"><span>{t("Per page")}</span><select
               className="search-input"
               aria-label={t("Cases per page")}
               value={limit}
@@ -561,11 +610,11 @@ export default function CaseSearchView({ program }) {
             onClick={() => setInsightsOpen((value) => !value)}
           >
             <FiBarChart2 aria-hidden="true" />
-            {insightsOpen ? t("Hide insights") : t("Explore insights")}
+            <span className="full-label">{insightsOpen ? t("Hide insights") : t("Explore insights")}</span>
+            <span className="compact-label">{t("Insights")}</span>
           </button>
         </div>
       </div>
-      {program === 'h1b' && sort.startsWith('certification_') && <p className="sort-explanation">{t("Certification uses the determination date for Certified cases and the reported original certification date for other statuses. Missing certification dates appear last; withdrawal dates are not substituted.")}</p>}
       {insightsOpen && (
         <div id="search-insights">
           <Suspense fallback={<p className="inline-notice" role="status">{t("Loading insights…")}</p>}>
@@ -578,7 +627,7 @@ export default function CaseSearchView({ program }) {
           </Suspense>
         </div>
       )}
-      <div aria-busy={loading} className="results-content">
+      <div ref={resultsContent} aria-busy={loading} className="results-content">
         {loading ? (
           <div className={`results-skeleton skeleton-${view}`} role="status">
             <span className="sr-only">{t("Loading {0} cases", config.label)}</span>
@@ -619,7 +668,15 @@ export default function CaseSearchView({ program }) {
             >{t("First page")}</button>
           </div>
         ) : (
-          <CaseResults records={data.cases} program={program} view={view} sort={sort} sortLabel={sortLabel} />
+          <CaseResults records={data.cases} program={program} view={view} sort={sort} sortLabel={sortLabel}
+            onSort={next => {
+              pendingColumnSort.current = true;
+              if (resultsPanel.current.getBoundingClientRect().top < 0) {
+                resultsPanel.current.scrollIntoView({ block: "start" });
+              }
+              changeSort(next);
+            }}
+          />
         )}
       </div>
       {data && (data.cases.length > 0 || currentPage > 1) && (

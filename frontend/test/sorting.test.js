@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultCaseSort, caseSortOptions, readCaseSort } from '../src/utils/sorting.js';
+import { defaultCaseSort, caseSortOptions, nextCaseSort, readCaseSort } from '../src/utils/sorting.js';
 import { certificationDate } from '../src/utils/casePresentation.js';
 import { writeSearchState } from '../src/utils/searchState.js';
 import { getPageSEO } from '../src/utils/seo.js';
@@ -21,4 +21,13 @@ test('a later withdrawal cannot replace an original certification; missing dates
 });
 test('sorted and paginated URLs do not create duplicate indexable landing pages', () => {
   for (const [path, search] of [['/h1b', '?sort=certification_asc'], ['/employers', '?sort=name_asc'], ['/employers', '?q=Google'], ['/employers', '?page=2']]) assert.equal(getPageSEO(path, search).robots, 'noindex, follow');
+});
+
+test('date headers reverse active sorts and start a new field with the newest cases', () => {
+  for (const field of ['event', 'certification', 'received']) {
+    assert.equal(nextCaseSort(field + '_desc', field), field + '_asc');
+    assert.equal(nextCaseSort(field + '_asc', field), field + '_desc');
+  }
+  assert.equal(nextCaseSort('certification_desc', 'received'), 'received_desc');
+  assert.equal(nextCaseSort('received_asc', 'event'), 'event_desc');
 });

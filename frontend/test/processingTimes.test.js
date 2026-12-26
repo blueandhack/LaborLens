@@ -107,11 +107,11 @@ test('URL state, tables and charts', () => {
   assert.equal(latestMeasured([month('2026-08', 90), month('2026-09', null, { p50: null })]).month, '2026-08');
 });
 
-test('the page is public, indexed when empty, and in the DOL navigation', () => {
+test('the page is public, indexed when empty, and in the Timelines navigation', () => {
   assert.ok(PUBLIC_PATHS.includes('/processing-times'));
   const page = getPageSEO('/processing-times');
   assert.equal(page.robots, 'index, follow');
   assert.match(page.title, /PERM/);
   assert.equal(getPageSEO('/processing-times', '?filed=2026-03-01').robots, 'noindex, follow');
-  assert.equal(activeNavItem('/processing-times').group, 'dol');
+  assert.equal(activeNavItem('/processing-times').group, 'timelines');
 });

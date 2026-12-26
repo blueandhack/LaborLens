@@ -1,18 +1,22 @@
-// Site navigation, grouped by who publishes the data. The same list drives the
-// desktop tabs and the small-screen menu.
+// Keep the desktop disclosures and the compact menu in the same order.
 export const NAV_GROUPS = [
   {
-    id: 'dol', label: 'Department of Labor', short: 'DOL filings',
+    id: 'cases', label: 'Case search',
     items: [
       { to: '/', label: 'PWD', description: 'Prevailing wage determinations' },
       { to: '/perm', label: 'PERM', description: 'Green card labor certifications' },
       { to: '/h1b', label: 'H-1B LCA', description: 'Labor condition applications and offered wages' },
+    ],
+  },
+  {
+    id: 'timelines', label: 'Timelines',
+    items: [
       { to: '/processing-times', label: 'Processing times', description: 'How long PWD and PERM take, and where DOL is now' },
       { to: '/visa-bulletin', label: 'Visa Bulletin', description: 'Green card cutoff dates and your priority date’s timeline' },
     ],
   },
   {
-    id: 'uscis', label: 'USCIS', short: 'USCIS decisions',
+    id: 'uscis', label: 'USCIS',
     items: [
       { to: '/h1b-lottery', label: 'H-1B lottery', description: 'Cap registrations and selection rates by year' },
       { to: '/h1b-lottery-odds', label: 'Lottery odds', description: 'Estimate next year’s chance of selection' },
@@ -21,7 +25,7 @@ export const NAV_GROUPS = [
     ],
   },
   {
-    id: 'explore', label: 'Explore', short: 'Explore',
+    id: 'explore', label: 'Explore',
     items: [
       { to: '/employers', label: 'Employers', description: 'One profile across every program', prefix: true },
       { to: '/map', label: 'Map', description: 'Filings by state, county and city' },
@@ -36,6 +40,15 @@ export const NAV_ITEMS = NAV_GROUPS.flatMap(group => group.items.map(item => ({ 
 export const MENU_LINKS = [
   { to: '/data', label: 'Data sources' },
   { to: '/admin/data', label: 'Administration' },
+];
+
+// Standalone documents must use a full navigation outside the React router.
+export const FINDER_PAGES = [
+  ...NAV_ITEMS,
+  ...MENU_LINKS,
+  { to: '/privacy/', label: 'Privacy', reloadDocument: true },
+  { to: '/terms/', label: 'Terms', reloadDocument: true },
+  { to: '/backups/', label: 'Backups', reloadDocument: true },
 ];
 
 // Administration sections live in the URL so each can be linked, bookmarked,

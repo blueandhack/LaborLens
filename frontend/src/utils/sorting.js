@@ -7,6 +7,11 @@ export function caseSortOptions(program, t = text => text) {
     { value: key + '_asc', label: t(label) + ' ' + t('· oldest first') },
   ]);
 }
+// New date columns start with recent records. A second click reverses the order.
+export function nextCaseSort(sort, field) {
+  return field + (sort === field + '_desc' ? '_asc' : '_desc');
+}
+
 export function readCaseSort(params, program) {
   const value = params.get('sort');
   return caseSortOptions(program).some(option => option.value === value) ? value : defaultCaseSort(program);

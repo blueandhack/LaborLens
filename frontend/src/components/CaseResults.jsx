@@ -1,6 +1,7 @@
 import { useTranslation } from '../i18n/language.js';
 import { Link, useLocation } from "react-router-dom";
-import { FiArrowUpRight, FiMapPin } from "react-icons/fi";
+import { FiArrowUpRight, FiMapPin, FiArrowDown, FiArrowUp, FiChevronDown } from "react-icons/fi";
+import { nextCaseSort } from "../utils/sorting";
 import { programs } from "../utils/programs";
 import { presentCase, formatCaseDate, certificationDate } from "../utils/casePresentation";
 
@@ -10,7 +11,23 @@ export function StatusBadge({ status, statusClass }) {
   );
 }
 
-export default function CaseResults({ records, program, view, sort = "event_desc", sortLabel }) {
+function DateHeading({ field, label, sort, onSort }) {
+  const t = useTranslation();
+  const active = sort.startsWith(field + "_");
+  const ascending = sort.endsWith("_asc");
+  const next = nextCaseSort(sort, field);
+  const Icon = !active ? FiChevronDown : ascending ? FiArrowUp : FiArrowDown;
+  return (
+    <th scope="col" aria-sort={active ? (ascending ? "ascending" : "descending") : undefined}>
+      <button className="date-sort" type="button" onClick={() => onSort(next)}
+        title={t(label) + " " + t(next.endsWith("_asc") ? "· oldest first" : "· newest first")}>
+        {t(label)}&nbsp;<Icon aria-hidden="true" />
+      </button>
+    </th>
+  );
+}
+
+export default function CaseResults({ records, program, view, sort = "event_desc", sortLabel, onSort }) {
   const t = useTranslation();
   const location = useLocation();
   const from = location.pathname + location.search;
@@ -19,6 +36,7 @@ export default function CaseResults({ records, program, view, sort = "event_desc
   const dateLabel = certificationSort ? "Certification date" : programs[program].dateLabel;
   const displayedDate = (record, data) => certificationSort ? certificationDate(record) : data.eventDate;
   const wageLabel = programs[program].wageLabel;
+  const columnLabel = program === "pwd" ? "Determined" : program === "perm" ? "Decided" : dateLabel;
   if (view === "table")
     return (
       <div className="table-result-frame">
@@ -48,8 +66,8 @@ export default function CaseResults({ records, program, view, sort = "event_desc
                 <th scope="col">{t("Employer location")}</th>
                 <th scope="col">{t(wageLabel)}</th>
                 <th scope="col">{t("Case status")}</th>
-                <th scope="col" aria-sort={sort.startsWith("received_") ? (sort.endsWith("_asc") ? "ascending" : "descending") : undefined}>{t(programs[program].receivedLabel)}</th>
-                <th scope="col" aria-sort={!sort.startsWith("received_") ? (sort.endsWith("_asc") ? "ascending" : "descending") : undefined}>{t(dateLabel)}</th>
+                <DateHeading field="received" label={programs[program].receivedLabel} sort={sort} onSort={onSort} />
+                <DateHeading field={certificationSort ? "certification" : "event"} label={columnLabel} sort={sort} onSort={onSort} />
               </tr>
             </thead>
             <tbody>
@@ -58,19 +76,24 @@ export default function CaseResults({ records, program, view, sort = "event_desc
                 return (
                   <tr key={record._id}>
                     <th scope="row">
+                      {record.EMPLOYER_PROFILE_SLUG ? (
+                        <Link className="result-employer employer-profile-link" to={'/employers/' + record.EMPLOYER_PROFILE_SLUG}
+                          title={t("Employer profile")}>
+                          <span className="sr-only">{t("Employer profile")} </span>
+                          {data.employer}
+                        </Link>
+                      ) : <span className="result-employer">{data.employer}</span>}
                       <Link
                         className="result-case-link"
                         to={`/cases/${record._id}`}
                         state={{ from }}
                         aria-label={t("View {0} case {1}: {2}, {3}, {4}", programs[program].label, record.CASE_NUMBER, data.employer, data.title, data.status)}
                       >
-                        <span className="result-employer">{data.employer}</span>
                         <span className="result-case-number mono">
                           {record.CASE_NUMBER || t("View case")}{" "}
                           <FiArrowUpRight aria-hidden="true" />
                         </span>
                       </Link>
-                      {record.EMPLOYER_PROFILE_SLUG && <Link className="cell-secondary employer-profile-link" to={'/employers/' + record.EMPLOYER_PROFILE_SLUG}>{t("Employer profile")}</Link>}
                     </th>
                     <td>
                       <span className="result-job">{data.title}</span>
@@ -141,72 +164,77 @@ export default function CaseResults({ records, program, view, sort = "event_desc
       {records.map((record) => {
         const data = presentCase(record, program, t);
         return (
-          <div className="case-card-with-profile" key={record._id}><Link
-            className="case-card-link"
-            key={record._id}
-            to={`/cases/${record._id}`}
-            state={{ from }}
-            aria-label={t("View {0} case {1}: {2}, {3}, {4}", programs[program].label, record.CASE_NUMBER, data.employer, data.title, data.status)}
-          >
-            <article className={`case-card status-${data.statusClass}`}>
-              <div className="card-status-row">
-                <StatusBadge
-                  status={data.status}
-                  statusClass={data.statusClass}
-                />
-                {record.VISA_CLASS && (
-                  <span className="visa-tag">{record.VISA_CLASS}</span>
-                )}
+          <article className={`case-card status-${data.statusClass}`} key={record._id}>
+            <div className="card-status-row">
+              <StatusBadge
+                status={data.status}
+                statusClass={data.statusClass}
+              />
+              {record.VISA_CLASS && (
+                <span className="visa-tag">{record.VISA_CLASS}</span>
+              )}
+            </div>
+            <h3 className="company-name">{data.employer}</h3>
+            <p className="card-job-title">{data.title}</p>
+            <p className="card-location">
+              <FiMapPin aria-hidden="true" />
+              {data.location}
+            </p>
+            {program === "h1b" && (record.WORKSITE_CITY || record.WORKSITE_STATE) && (
+              <p className="card-location">{t("Worksite: {0}", [record.WORKSITE_CITY, record.WORKSITE_STATE].filter(Boolean).join(", "))}</p>
+            )}
+            <div className="card-wage">
+              <span className="info-label">{t(wageLabel)}</span>
+              <strong>
+                {data.wage === "N/A" ? t("Not reported") : data.wage}
+              </strong>
+              {record.PWD_OES_WAGE_LEVEL && (
+                <span className="cell-secondary">
+                  {record.PWD_OES_WAGE_LEVEL}
+                </span>
+              )}
+            </div>
+            <dl className="card-facts">
+              <div>
+                <dt>{t(programs[program].receivedLabel)}</dt>
+                <dd>{formatCaseDate(record.RECEIVED_DATE, t)}</dd>
               </div>
-              <h3 className="company-name">{data.employer}</h3>
-              <p className="card-job-title">{data.title}</p>
-              <p className="card-location">
-                <FiMapPin aria-hidden="true" />
-                {data.location}
-              </p>
-              <div className="card-wage">
-                <span className="info-label">{t(wageLabel)}</span>
-                <strong>
-                  {data.wage === "N/A" ? t("Not reported") : data.wage}
-                </strong>
-                {record.PWD_OES_WAGE_LEVEL && (
-                  <span className="cell-secondary">
-                    {record.PWD_OES_WAGE_LEVEL}
-                  </span>
-                )}
+              <div>
+                <dt>{t(dateLabel)}</dt>
+                <dd>{formatCaseDate(displayedDate(record, data), t)}</dd>
               </div>
-              <dl className="card-facts">
+              {!certificationSort && data.originalCertificationDate && <div><dt>{t("Original certification")}</dt><dd>{formatCaseDate(data.originalCertificationDate, t)}</dd></div>}
+              {certificationSort && record.DECISION_DATE !== certificationDate(record) && <div><dt>{t("Last action")}</dt><dd>{formatCaseDate(record.DECISION_DATE, t)}</dd></div>}
+              {data.elapsed !== null && (
                 <div>
-                  <dt>{t(programs[program].receivedLabel)}</dt>
-                  <dd>{formatCaseDate(record.RECEIVED_DATE, t)}</dd>
+                  <dt>{t("Receipt to {0}", perm ? t("decision") : t("determination"))}</dt>
+                  <dd>{t(data.elapsed === 1 ? "{0} day" : "{0} days", data.elapsed.toLocaleString(t.locale))}</dd>
                 </div>
+              )}
+              {record.PWD_SOC_CODE && (
                 <div>
-                  <dt>{t(dateLabel)}</dt>
-                  <dd>{formatCaseDate(displayedDate(record, data), t)}</dd>
+                  <dt>{t("Occupation (SOC)")}</dt>
+                  <dd title={record.PWD_SOC_TITLE}>{record.PWD_SOC_CODE}</dd>
                 </div>
-                {!certificationSort && data.originalCertificationDate && <div><dt>{t("Original certification")}</dt><dd>{formatCaseDate(data.originalCertificationDate, t)}</dd></div>}
-                {certificationSort && record.DECISION_DATE !== certificationDate(record) && <div><dt>{t("Last action")}</dt><dd>{formatCaseDate(record.DECISION_DATE, t)}</dd></div>}
-                {data.elapsed !== null && (
-                  <div>
-                    <dt>{t("Receipt to {0}", perm ? t("decision") : t("determination"))}</dt>
-                    <dd>{t(data.elapsed === 1 ? "{0} day" : "{0} days", data.elapsed.toLocaleString(t.locale))}</dd>
-                  </div>
-                )}
-                {record.PWD_SOC_CODE && (
-                  <div>
-                    <dt>{t("Occupation (SOC)")}</dt>
-                    <dd title={record.PWD_SOC_TITLE}>{record.PWD_SOC_CODE}</dd>
-                  </div>
-                )}
-              </dl>
-              <div className="card-footer">
-                <span className="case-number">{record.CASE_NUMBER}</span>
-                <FiArrowUpRight aria-label={t("View case")} />
-              </div>
-            </article>
-          </Link>
-          {record.EMPLOYER_PROFILE_SLUG && <Link className="card-employer-profile" to={'/employers/' + record.EMPLOYER_PROFILE_SLUG}>{t("Explore employer profile")} <FiArrowUpRight aria-hidden="true" /></Link>}
-          </div>
+              )}
+            </dl>
+            <div className="card-footer">
+              <Link
+                className="case-card-link"
+                to={`/cases/${record._id}`}
+                state={{ from }}
+                aria-label={t("View {0} case {1}: {2}, {3}, {4}", programs[program].label, record.CASE_NUMBER, data.employer, data.title, data.status)}
+              >
+                <span className="case-number">{record.CASE_NUMBER || t("View case")}</span>
+                <FiArrowUpRight aria-hidden="true" />
+              </Link>
+              {record.EMPLOYER_PROFILE_SLUG && (
+                <Link className="card-employer-profile" to={'/employers/' + record.EMPLOYER_PROFILE_SLUG}>
+                  {t("Employer profile")} <FiArrowUpRight aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </article>
         );
       })}
     </div>

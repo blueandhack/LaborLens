@@ -1,7 +1,4 @@
 .pt-page { max-width: 1500px; margin-inline: auto; min-width: 0; }
-.pt-intro { padding-block: 8px 24px; max-width: 980px; }
-.pt-intro h1 { font-size: clamp(30px, 3.2vw, 52px); line-height: 1.12; letter-spacing: -.035em; margin: 14px 0 18px; text-wrap: balance; }
-.pt-intro > p:not(.section-kicker) { color: var(--text-secondary); line-height: 1.75; max-width: 80ch; }
 
 .pt-page h2 { font-size: 20px; margin: 0; }
 .pt-page h3 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
@@ -59,6 +56,13 @@
 
 @media (max-width: 1000px) {
   .pt-now-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .pt-estimate { padding: 14px 12px; }
+  .pt-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px; }
+  .pt-form label:first-child { max-width: none; }
+  .pt-form :is(select, input) { width: 100%; min-width: 0; }
+  .pt-stat { padding: 12px; gap: 3px; }
 }
 @media (max-width: 480px) {
   .pt-stats.is-compact { grid-template-columns: minmax(0, 1fr); }

@@ -163,15 +163,6 @@ body {
   color: var(--text-primary);
 }
 
-.brand-subtitle {
-  font-size: 11px;
-  color: var(--text-secondary);
-  margin-top: 6px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .mono {
   font-family: "IBM Plex Mono", "Courier New", monospace;
   font-size: 0.82em;
@@ -520,11 +511,6 @@ summary:focus-visible,
   padding: clamp(16px, 2vw, 28px);
   min-width: 0;
 }
-.brand-subtitle {
-  letter-spacing: 0.04em;
-  text-transform: none;
-  font-size: 12px;
-}
 .site-footer {
   margin-top: 20px;
 }
@@ -544,7 +530,7 @@ summary:focus-visible,
   top: 8px;
   left: 12px;
   transform: translateY(-180%);
-  z-index: 20;
+  z-index: 61;
   padding: 10px 16px;
   color: var(--btn-text);
   background: var(--btn-bg);
@@ -692,11 +678,6 @@ summary:focus-visible,
 }
 .search-submit {
   min-width: 136px;
-}
-.search-hint {
-  color: var(--text-secondary);
-  font-size: 12px;
-  margin-top: 14px;
 }
 .inline-notice {
   color: var(--text-secondary);
@@ -910,11 +891,6 @@ summary:focus-visible,
   display: block;
   text-decoration: none;
   color: var(--text-primary);
-}
-.result-case-link:hover .result-employer {
-  color: var(--focus-ring);
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .result-employer,
 .result-job {
@@ -1345,7 +1321,7 @@ summary:focus-visible,
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
   }
 }
 
@@ -1367,6 +1343,8 @@ summary:focus-visible,
   color: var(--focus-ring);
   text-decoration: underline;
 }
+/* These are programmatic reading targets, outside the tab order. */
+#main-content:focus, .case-details-header h1[tabindex="-1"]:focus { outline: none; }
 .case-details-header {
   padding-bottom: 24px;
 }
@@ -1500,6 +1478,7 @@ summary:focus-visible,
   min-width: 0;
   margin: 0;
 }
+.detail-item.is-long { grid-column: 1 / -1; max-width: 84ch; }
 .detail-key {
   text-transform: none;
   letter-spacing: 0;
@@ -1557,50 +1536,26 @@ summary:focus-visible,
     border-bottom: 0;
   }
 }
+.case-field-search { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; margin: 24px 0 8px; color: var(--text-secondary); font-size: 13px; }
+.case-field-search > div { display: flex; align-items: center; padding-left: 12px; gap: 10px; width: min(100%, 450px); background: var(--input-bg); border: 1px solid var(--border-color-strong); border-radius: 6px; }
+.case-field-search > div:focus-within { outline: 2px solid var(--focus-ring); }
+.case-field-search input { background: transparent; border: none; outline: none; color: var(--text-primary); min-height: 44px; min-width: 0; flex: 1; font: inherit; font-size: 16px; }
+.case-field-search input::placeholder { color: var(--text-secondary); }
+.case-field-search button { border: none; background: transparent; color: inherit; width: 44px; height: 44px; cursor: pointer; }
+.case-field-search svg { font-size: 16px; }
 @media (max-width: 550px) {
-  .case-overview {
-    grid-template-columns: 1fr;
-  }
-  .case-overview > div {
-    padding: 16px;
-    border-right: 0;
-  }
-  .case-overview > div:nth-child(3) {
-    border-bottom: 1px solid var(--border-color);
-  }
-  .details-grid {
-    grid-template-columns: 1fr;
-  }
-  .detail-section-nav {
-    gap: 12px 18px;
-  }
+  .back-to-results { min-height: 44px; margin-bottom: 4px; }
+  .case-details-header { padding-bottom: 16px; }
+  .case-detail-meta { gap: 6px 10px; }
+  .case-overview > div { padding: 12px 10px; overflow-wrap: anywhere; }
+  .case-overview dt { margin-bottom: 4px; }
+  .case-overview dd { font-size: 15px; }
+  .details-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 14px; }
+  .detail-section-nav { margin-bottom: 16px; padding-block: 4px; gap: 0 18px; }
+  .detail-section-nav a { display: inline-flex; align-items: center; min-height: 44px; }
+  .detail-section h3 { margin-bottom: 14px; }
 }
 
-.search-controls > summary {
-  display: none;
-}
-@media (max-width: 959px) {
-  .search-controls.has-filters > summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    width: fit-content;
-    padding: 10px 0;
-    color: var(--focus-ring);
-    font-size: 14px;
-  }
-  .search-controls.has-filters > summary::after {
-    content: "+";
-    margin-left: 6px;
-  }
-  .search-controls.has-filters[open] > summary {
-    margin-bottom: 8px;
-  }
-  .search-controls.has-filters[open] > summary::after {
-    content: "−";
-  }
-}
 .status-badge-expired {
   color: var(--status-withdrawn);
   background: rgba(192, 138, 62, 0.09);
@@ -1631,4 +1586,14 @@ summary:focus-visible,
 }
 .footer-link:hover {
   color: var(--focus-ring);
+}
+
+/* Keep the content width available for tables, field values and charts. */
+@media (max-width: 768px) {
+  .app-main:has(.research-header, .case-details-page, .employers-page, .employer-profile, .data-methodology) {
+    background: transparent;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
 }

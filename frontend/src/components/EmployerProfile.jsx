@@ -1,3 +1,5 @@
+import { FiArrowDown } from 'react-icons/fi';
+import { PageSkeleton } from './Loading';
 import { useTranslation } from '../i18n/language.js';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -71,23 +73,35 @@ export default function EmployerProfile({ initialProfile }) {
   }, [slug, initialProfile, attempt]);
   useEffect(() => { if (profile) applyPageSEO(getEmployerSEO(profile)); }, [profile]);
   if (error === 'missing') return <NotFound />;
-  if (!profile) return <section className="employers-page"><Link to="/employers">{t("← Employer directory")}</Link>{error ? <div className="search-state" role="alert"><h1>{t("Employer information unavailable")}</h1><p>{t(error)}</p><button className="btn" onClick={() => setAttempt(value => value + 1)}>{t("Try again")}</button></div> : <div className="employer-loading" role="status">{t("Loading employer profile…")}</div>}</section>;
+  if (!profile) return <section className="employers-page"><Link to="/employers">{t("← Employer directory")}</Link>{error ? <div className="search-state" role="alert"><h1>{t("Employer information unavailable")}</h1><p>{t(error)}</p><button className="btn" onClick={() => setAttempt(value => value + 1)}>{t("Try again")}</button></div> : <PageSkeleton label={t("Loading employer profile…")} controls={0} chart={false} />}</section>;
   return <article className="employer-profile">
     <nav aria-label={t("Breadcrumb")} className="employer-breadcrumb"><Link to="/employers">{t("Employers")}</Link><span aria-hidden="true">/</span><span>{profile.name}</span></nav>
-    <div className="employer-profile-top"><header className="employer-profile-heading"><p className="section-kicker">{t("Reported employer · DOL disclosure history")}</p><h1>{profile.name}</h1><p>{profile.groupId ? t("Research this employer’s combined filing names across H-1B, PERM, and prevailing wage records.") : t("Research this reported name across H-1B, PERM, and prevailing wage records.")}</p><div className="employer-asof"><span>{t("Source: U.S. Department of Labor")}</span><span>{t("Snapshot: {0}", date(profile.snapshotAt || profile.updatedAt, t))}</span></div></header>
-    <dl className="employer-program-totals">{['h1b', 'perm', 'pwd'].map(program => <div key={program}><dt>{programs[program].label}</dt><dd>{number(profile.summaries[program]?.totalCount ?? profile.programs[program]?.count)}</dd><small>{(profile.summaries[program]?.totalCount ?? profile.programs[program]?.count) ? t("imported applications") : t("no imported matches")}</small></div>)}</dl>
-    </div>{profile.groupId ? <aside className="employer-verified-names">
+    <header className="employer-profile-heading"><p className="section-kicker">{t("Reported employer · DOL disclosure history")}</p><h1>{profile.name}</h1><p>{profile.groupId ? t("Research this employer’s combined filing names across H-1B, PERM, and prevailing wage records.") : t("Research this reported name across H-1B, PERM, and prevailing wage records.")}</p><div className="employer-asof"><span>{t("Source: U.S. Department of Labor")}</span><span>{t("Snapshot: {0}", date(profile.snapshotAt || profile.updatedAt, t))}</span></div></header>
+    <nav className="employer-program-nav" aria-label={t("Employer programs")}>
+      {['h1b', 'perm', 'pwd'].map(program => {
+        const count = profile.summaries[program]?.totalCount ?? profile.programs[program]?.count;
+        return <a href={'#' + program} key={program}>
+          <span>{programs[program].label}<FiArrowDown aria-hidden="true" /></span>
+          <strong>{number(count)}</strong>
+          <small>{count ? t("imported applications") : t("no imported matches")}</small>
+        </a>;
+      })}
+      {profile.uscis && <a href="#uscis">
+        <span>{t("USCIS decisions")}<FiArrowDown aria-hidden="true" /></span>
+        <strong>{number(profile.uscis.years.reduce((sum, year) => sum + year.initialApprovals + year.continuingApprovals, 0))}</strong>
+        <small>{t("Approvals")}</small>
+      </a>}
+    </nav>
+    {profile.groupId ? <aside className="employer-verified-names">
       <strong>{t("Combined profile · {0} reported filing names{1}", profile.reportedNames.length, profile.grouping.kind === 'reviewed' ? (" " + t("· reviewed")) : '')}</strong>
-      <p>{t("{0} Source names remain unchanged in every case.", profile.grouping.description)}</p>
       <details><summary>{t("Included names, counts, and matching evidence")}</summary>
+        <p>{t("{0} Source names remain unchanged in every case.", profile.grouping.description)}</p>
         <ul className="employer-name-breakdown">{profile.reportedNames.map(member => <li key={member.id}><span className="employer-source-name">{member.name}<small>{member.location}</small></span><dl>{['h1b', 'perm', 'pwd'].map(program => <div key={program}><dt>{programs[program].label}</dt><dd>{member.programs[program]?.count ? <Link to={caseURL(program, member)} aria-label={t("{0} {1} cases filed as {2}", number(member.programs[program].count), programs[program].label, member.name)}>{number(member.programs[program].count)}</Link> : '0'}</dd></div>)}</dl></li>)}</ul>
         <p>{profile.grouping.reason}</p>{profile.grouping.evidence.length > 0 && <ul className="employer-group-evidence">{profile.grouping.evidence.map(item => <li key={item.url}>{item.url.startsWith('/') ? <Link to={item.url}>{item.title}</Link> : <a href={item.url} target="_blank" rel="noreferrer">{item.title}</a>}</li>)}</ul>}
         <p>{profile.grouping.policy}</p>
       </details>
     </aside> : <aside className="employer-identity-note"><strong>{t("Profile matches this reported name exactly.")}</strong><details><summary>{t("How names are grouped")}</summary><p>{t("Capitalization, punctuation, spacing, and abbreviated corporate words (Corp./Corporation, Inc./Incorporated) are ignored, and names that report the same employer FEIN, or the same USCIS petitioner tax ID and ZIP code (such as a former company name), are combined. No other variant of this name was found. Identical reported names can belong to different legal entities; compare the case addresses and source disclosures. {0}", <Link to="/employers">{t("Find another employer.")}</Link>)}</p></details></aside>}
     {profile.similarNames?.length > 0 && <aside className="employer-similar"><h2>{t("Similar employer names, kept separate")}</h2><ul>{profile.similarNames.map(item => <li key={item.id}><Link to={'/employers/' + item.slug}>{item.name}</Link><small> {t("· {0} imported cases", number(Object.values(item.programs).reduce((sum, info) => sum + info.count, 0)))}</small></li>)}</ul><p>{t("These are separate employers with similar names, not verified affiliations.")}</p></aside>}
-    <nav className="employer-program-nav" aria-label={t("Employer programs")}>{['h1b', 'perm', 'pwd'].map(program => <a href={'#' + program} key={program}>{programs[program].label}<span>{number(profile.summaries[program]?.totalCount ?? profile.programs[program]?.count)}</span></a>)}
-      {profile.uscis && <a href="#uscis">{t("USCIS decisions")}<span>{number(profile.uscis.years.reduce((sum, year) => sum + year.initialApprovals + year.continuingApprovals, 0))}</span></a>}</nav>
     {!profile.ready && <div className="inline-notice employer-summary-pending" role="status"><p>{t("Detailed summaries are being prepared. You can browse this employer’s cases now.")}</p><button className="text-button" type="button" onClick={() => setAttempt(value => value + 1)}>{t("Refresh summary")}</button></div>}
     {['h1b', 'uscis', 'perm', 'pwd'].map(program => program === 'uscis' ? <EmployerUscis key={program} uscis={profile.uscis} /> : profile.summaries[program] ? <ProgramProfile key={program} employer={profile} program={program} summary={profile.summaries[program]} /> : <section className="employer-program employer-program-empty" id={program} key={program}><h2>{t("{0} records", programs[program].label)}</h2><p>{profile.programs[program]?.count ? t("A detailed summary for this program is being prepared.") : t("No cases for these filing names are currently listed in the imported data. Coverage is expanding, and a related company with a different name may file separately.")}</p><Link to={caseURL(program, profile)}>{t("Search {0} cases for {1}", programs[program].label, profile.groupId ? t("these names") : t("this name"))}</Link></section>)}
     <footer className="employer-coverage-note"><strong>{t("What this profile establishes")}</strong><p>{t("The H-1B, PERM and prevailing wage sections are imported DOL applications, not worker counts, visa approvals, current vacancies, or sponsorship promises.{0} Wages retain their source pay periods. Historical coverage is expanding; an absent case or year is not proof that no filing existed. {1}", profile.uscis ? (" " + t("The USCIS section counts workers on H-1B petitions at USCIS’s first decision.")) : '', <Link to="/data">{t("Sources, coverage, and methodology.")}</Link>)}</p></footer>

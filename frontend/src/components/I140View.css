@@ -1,8 +1,8 @@
 .i140-section-title { font-size: 20px; margin: 0 0 10px; }
 .i140-page .uscis-trends { border-top: 1px solid var(--border-color-strong); margin-top: 28px; padding-top: 28px; }
 .i140-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px 24px; margin-bottom: 12px; }
-.i140-section-head label { display: grid; gap: 8px; font-size: 13px; font-weight: 500; }
-.i140-section-head select { min-height: 44px; min-width: 200px; }
+.i140-section-head label { min-width: 0; display: grid; gap: 8px; font-size: 13px; font-weight: 500; }
+.i140-section-head select { min-height: 44px; min-width: min(200px, 100%); max-width: 100%; }
 .i140-breakdowns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(20px, 3vw, 44px); }
 .i140-breakdown h3 { font-size: 16px; margin: 0 0 4px; }
 .i140-breakdown .uscis-employer-table tbody th { min-width: 160px; }

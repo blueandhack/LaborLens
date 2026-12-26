@@ -1,7 +1,7 @@
 import LanguageProvider from './i18n/LanguageProvider';
 import { LanguageContext, useTranslation } from './i18n/language.js';
-import { Component, lazy, Suspense, useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
+import { Component, lazy, Suspense, useRef, useState, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import { FiGithub } from 'react-icons/fi';
 import SearchView from './components/SearchView';
 import PermSearchView from './components/PermSearchView';
@@ -10,19 +10,20 @@ import DataGuide from './components/DataGuide';
 import EmployerProfile from './components/EmployerProfile';
 import EmployersView from './components/EmployersView';
 import NotFound from './components/NotFound';
-import MapView from './components/MapView';
-import UscisView from './components/UscisView';
-import I140View from './components/I140View';
-import H1bLotteryView from './components/H1bLotteryView';
-import LotteryForecastView from './components/LotteryForecastView';
-import WageLevelsView from './components/WageLevelsView';
-import ProcessingTimesView from './components/ProcessingTimesView';
-import VisaBulletinView from './components/VisaBulletinView';
 import PageSEO from './components/PageSEO';
 import SiteHeader from './components/SiteHeader';
-import { LoadingBar } from './components/Loading';
+import { LoadingBar, PageSkeleton } from './components/Loading';
 import { APP_VERSION, APP_VERSION_SHORT, APP_VERSION_URL } from './utils/appVersion';
+import { researchLoaders } from './researchRoutes';
+import './components/ResearchHeader.css';
 import './index.css';
+
+// renderToString needs resolved components. In the browser, fetch only the
+// selected report and keep each report's charts and calculations off search.
+const reports = Object.entries(researchLoaders);
+const researchRoutes = import.meta.env.SSR
+  ? await Promise.all(reports.map(async ([path, load]) => [path, (await load()).default]))
+  : reports.map(([path, load]) => [path, lazy(load)]);
 
 const ImportView = lazy(() => import('./components/ImportView'));
 const CaseDetailsView = lazy(() => import('./components/CaseDetailsView'));
@@ -42,6 +43,21 @@ class PageBoundary extends Component {
     );
     return this.props.children;
   }
+}
+
+function PageContent({ children }) {
+  const { pathname, hash } = useLocation();
+  const navigation = useNavigationType();
+  const previous = useRef(pathname);
+  useEffect(() => {
+    if (previous.current !== pathname && navigation !== 'POP' && !hash) {
+      window.scrollTo(0, 0);
+      document.getElementById('main-content')?.focus({ preventScroll: true });
+    }
+    previous.current = pathname;
+  }, [pathname, navigation, hash]);
+
+  return <PageBoundary key={pathname}>{children}</PageBoundary>;
 }
 
 function App(props) {
@@ -69,30 +85,23 @@ function Application(props) {
         <SiteHeader theme={theme} onToggleTheme={toggleTheme} />
 
         <main id="main-content" className="glass-panel app-main" tabIndex={-1}>
-          <PageBoundary>
-          <Suspense fallback={<div className="loading-overlay" role="status"><div className="spinner-large" /><p>{t("Loading page…")}</p></div>}>
-          <Routes>
-            <Route path="/" element={<SearchView />} />
-            <Route path="/perm" element={<PermSearchView />} />
-            <Route path="/h1b" element={<H1bSearchView />} />
-            <Route path="/processing-times" element={<ProcessingTimesView />} />
-            <Route path="/visa-bulletin" element={<VisaBulletinView />} />
-            <Route path="/data" element={<DataGuide />} />
-            <Route path="/map" element={<MapView />} />
-            <Route path="/h1b-approvals" element={<UscisView />} />
-            <Route path="/i140" element={<I140View />} />
-            <Route path="/h1b-lottery" element={<H1bLotteryView />} />
-            <Route path="/h1b-lottery-odds" element={<LotteryForecastView />} />
-            <Route path="/wages" element={<WageLevelsView />} />
-            <Route path="/employers" element={<EmployersView initialEmployers={props.initialEmployers} />} />
-            <Route path="/employers/:slug" element={<EmployerProfile initialProfile={props.initialEmployer} />} />
-            <Route path="/admin/data" element={<div lang="en"><ImportView /></div>} />
-            <Route path="/import" element={<Navigate to="/admin/data" replace />} />
-            <Route path="/cases/:id" element={<CaseDetailsView />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-          </Suspense>
-          </PageBoundary>
+          <PageContent>
+            <Suspense fallback={<PageSkeleton label={t("Loading page…")} controls={0} chart={false} />}>
+              <Routes>
+                <Route path="/" element={<SearchView />} />
+                <Route path="/perm" element={<PermSearchView />} />
+                <Route path="/h1b" element={<H1bSearchView />} />
+                {researchRoutes.map(([path, View]) => <Route key={path} path={path} element={<View />} />)}
+                <Route path="/data" element={<DataGuide />} />
+                <Route path="/employers" element={<EmployersView initialEmployers={props.initialEmployers} />} />
+                <Route path="/employers/:slug" element={<EmployerProfile initialProfile={props.initialEmployer} />} />
+                <Route path="/admin/data" element={<div lang="en"><ImportView /></div>} />
+                <Route path="/import" element={<Navigate to="/admin/data" replace />} />
+                <Route path="/cases/:id" element={<CaseDetailsView />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </PageContent>
         </main>
 
         <footer className="site-footer">

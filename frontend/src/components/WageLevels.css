@@ -146,3 +146,7 @@
 @media (max-width: 480px) {
   .lottery-odds-bars li { grid-template-columns: 60px minmax(0, 1fr) 96px; gap: 8px; }
 }
+@media (max-width: 600px) {
+  .wage-form { padding-block: 12px; gap: 12px; }
+  .wage-form label, .wage-combobox, .wage-amount { gap: 5px; min-width: 0; }
+}

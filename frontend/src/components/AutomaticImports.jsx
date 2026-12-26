@@ -23,7 +23,7 @@ export default function AutomaticImports({ status, error, refreshing, onRefresh 
     const closeReport = id => { setOpenReport(null); document.getElementById(`report-toggle-${id}`)?.focus(); };
 
     return <section className="automatic-imports" aria-labelledby="automatic-imports-heading">
-        <div className="admin-section-heading"><div><h3 id="automatic-imports-heading">Automatic imports</h3><p className="admin-help">DOL releases are checked on a schedule and validated before import.</p></div>
+        <div className="admin-section-heading"><div><h2 id="automatic-imports-heading">Automatic imports</h2><p className="admin-help">DOL releases are checked on a schedule and validated before import.</p></div>
             <button className="btn btn-secondary" onClick={onRefresh} disabled={refreshing}><FiRefreshCw className={refreshing ? 'is-refreshing' : ''} />{refreshing ? 'Refreshing…' : 'Refresh status'}</button>
         </div>
         {error && <p role="alert" className="import-notice error">{error} {status ? 'Showing the last loaded status.' : 'Use Refresh status to try again.'}</p>}

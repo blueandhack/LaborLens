@@ -1,3 +1,4 @@
+import ResearchHeader from './ResearchHeader';
 import { useTranslation } from '../i18n/language.js';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
@@ -322,11 +323,9 @@ export default function LotteryForecastView() {
     });
   }, 500);
 
-  const intro = <header className="lottery-intro">
-    <p className="section-kicker">{t("USCIS · H-1B cap · estimate")}</p>
-    <h1>{t("{0} H-1B lottery odds", forecast ? fyLabel(forecast.fiscalYear) : t("Next year’s"))}</h1>
-    <p>{t("Since 2026 the H-1B lottery favors higher wage levels, and a U.S. master’s still gives a second chance. Enter a job, place and salary to estimate the chance of selection in the lottery expected in March 2027, see the best and worst cases, and find out what would change it. For actual results so far, see {0}.", <Link to="/h1b-lottery">{t("H-1B lottery results by year")}</Link>)}</p>
-  </header>;
+  const intro = <ResearchHeader source={t("USCIS · H-1B cap · estimate")} title={t("{0} H-1B lottery odds", forecast ? fyLabel(forecast.fiscalYear) : t("Next year’s"))}>
+    {t("Since 2026 the H-1B lottery favors higher wage levels, and a U.S. master’s still gives a second chance. Enter a job, place and salary to estimate the chance of selection in the lottery expected in March 2027, see the best and worst cases, and find out what would change it. For actual results so far, see {0}.", <Link to="/h1b-lottery">{t("H-1B lottery results by year")}</Link>)}
+  </ResearchHeader>;
 
   if (!result) return <article className="lottery-page forecast-page">{intro}{lottery.error ? <div className="search-state" role="alert"><p>{lottery.error}</p>
     <button className="btn" type="button" onClick={lottery.retry}><FiRefreshCw aria-hidden="true" /> {t("Try again")}</button></div>

@@ -1,6 +1,6 @@
-.data-methodology { max-width: 1000px; margin-inline: auto; min-width: 0; }
-.data-methodology h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.2; letter-spacing: -.035em; text-wrap: balance; max-width: 28ch; }
-.data-methodology header > p:last-child { font-size: 16px; max-width: 70ch; margin-top: 18px; color: var(--text-secondary); }
+.data-methodology { max-width: 1160px; margin-inline: auto; min-width: 0; }
+.data-methodology h1 { font-size: clamp(24px, 2.35vw, 34px); line-height: 1.2; letter-spacing: -.035em; text-wrap: balance; max-width: 28ch; }
+.data-methodology header > p:last-child { font-size: 16px; max-width: 70ch; margin-top: 12px; color: var(--text-secondary); }
 .data-methodology section { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border-color-strong); }
 .data-methodology h2 { font-size: 21px; font-weight: 600; line-height: 1.4; margin-bottom: 12px; }
 .data-methodology p, .data-methodology dd { max-width: 80ch; line-height: 1.8; overflow-wrap: anywhere; }
@@ -15,3 +15,30 @@
 .search-data-note p { max-width: 75ch; }
 .search-data-note a { display: inline-flex; align-items: center; min-height: 44px; color: var(--focus-ring); text-underline-offset: 3px; }
 .noscript-notice { max-width: 1000px; margin: 20px auto; padding: 16px; color: var(--text-primary); background: var(--surface); }
+.methodology-index { margin-bottom: 16px; }
+.methodology-index :is(strong, a) { display: none; }
+.methodology-index select { min-height: 44px; width: 100%; color: var(--focus-ring); }
+.data-methodology h2 { scroll-margin-top: 18px; }
+.data-methodology h2:target { color: var(--focus-ring); }
+@media (min-width: 960px) {
+  .data-methodology { display: grid; grid-template-columns: minmax(220px, 24%) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); }
+  .methodology-index {
+    align-self: start;
+    position: sticky;
+    top: 20px;
+    overflow-y: auto;
+    max-height: calc(100dvh - 40px);
+    padding-right: 14px;
+    border-right: 1px solid var(--border-color);
+  }
+  .methodology-index select { display: none; }
+  .methodology-index strong { display: block; font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+  .methodology-index a { display: block; padding: 8px 4px; font-size: 14px; color: var(--text-secondary); text-decoration: none; outline-offset: -2px; }
+  .methodology-index a:hover { color: var(--focus-ring); text-decoration: underline; }
+}
+@media (max-width: 600px) {
+  .data-methodology section { margin-top: 16px; padding-top: 16px; }
+  .data-methodology h2 { font-size: 19px; }
+  .data-methodology p, .data-methodology dd { line-height: 1.65; }
+  .data-methodology .data-program-links { gap: 0 16px; margin-top: 12px; }
+}

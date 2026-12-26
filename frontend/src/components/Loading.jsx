@@ -1,3 +1,5 @@
+import { FiRefreshCw } from 'react-icons/fi';
+import { useTranslation } from '../i18n/language.js';
 import { useEffect, useRef, useState } from 'react';
 import { subscribeLoading } from '../utils/api';
 import './Loading.css';
@@ -57,6 +59,19 @@ export function PageSkeleton({ label, controls = 3, stats = 4, chart = true, row
         ))}</div>}
         <p className="sk-caption"><span className="sk-dot" /><span className="sk-dot" /><span className="sk-dot" />{label}</p>
       </div>
+    </div>
+  );
+}
+
+export function PageLoadState({ error, retry, ...skeleton }) {
+  const t = useTranslation();
+  if (!error) return <PageSkeleton {...skeleton} />;
+  return (
+    <div className="search-state" role="alert">
+      <p>{error}</p>
+      <button className="btn" type="button" onClick={retry}>
+        <FiRefreshCw aria-hidden="true" /> {t("Try again")}
+      </button>
     </div>
   );
 }

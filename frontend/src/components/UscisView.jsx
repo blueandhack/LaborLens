@@ -1,12 +1,13 @@
+import ResearchHeader from './ResearchHeader';
 import { useTranslation } from '../i18n/language.js';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FiArrowRight, FiRefreshCw, FiStar } from 'react-icons/fi';
+import { FiArrowRight, FiStar } from 'react-icons/fi';
 import { useJSON } from '../utils/useJSON';
 import { trackDirectorySearch } from '../utils/analytics';
 import { useResultTracking } from '../utils/useResultTracking';
 import { browserStore } from '../utils/browserStore';
-import { PageSkeleton } from './Loading';
+import { PageLoadState } from './Loading';
 import { stateName } from '../utils/states';
 import {
   SERIES, USCIS_SORTS, coverageLabel, formatCount, formatRate, fyLabel, location, rate, readUscisState, seriesValues, uscisEmployersURL, uscisOverviewURL, viewOf, writeUscisState,
@@ -99,15 +100,13 @@ export default function UscisView() {
   const data = overview.data;
   const [hover, setHover] = useState(null);
 
-  const intro = <header className="uscis-intro">
-    <p className="section-kicker">{t("USCIS H-1B Employer Data Hub")}</p>
-    <h1>{t("H-1B petition approvals and denials")}</h1>
-    <p>{t("How often U.S. Citizenship and Immigration Services approved or denied H-1B petitions, by fiscal year, petitioner, state and industry. These are USCIS decisions on petitions, the step after the Department of Labor certifies a labor condition application.")}</p>
-  </header>;
+  const intro = <ResearchHeader source={t("USCIS H-1B Employer Data Hub")} title={t("H-1B petition approvals and denials")}>
+    {t("How often U.S. Citizenship and Immigration Services approved or denied H-1B petitions, by fiscal year, petitioner, state and industry. These are USCIS decisions on petitions, the step after the Department of Labor certifies a labor condition application.")}
+  </ResearchHeader>;
 
   if (!data) return <article className="uscis-page">{intro}
-    {overview.error ? <div className="search-state" role="alert"><p>{overview.error}</p><button className="btn" type="button" onClick={overview.retry}><FiRefreshCw aria-hidden="true" /> {t("Try again")}</button></div>
-      : <PageSkeleton label={t("Loading USCIS decisions…")} controls={3} stats={4} chart rows={8} />}</article>;
+    <PageLoadState error={overview.error} retry={overview.retry}
+      label={t("Loading USCIS decisions…")} controls={3} stats={4} chart rows={8} /></article>;
   if (!data.available) return <article className="uscis-page">{intro}<div className="search-state"><h2>{t("USCIS data is being prepared")}</h2><p>{t("The H-1B Employer Data Hub files have not been imported yet. Please check back soon.")}</p></div></article>;
 
   const years = data.years;

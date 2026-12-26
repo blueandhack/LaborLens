@@ -1,9 +1,10 @@
+import ResearchHeader from './ResearchHeader';
 import { useTranslation } from '../i18n/language.js';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FiArrowRight, FiRefreshCw, FiStar } from 'react-icons/fi';
-import { cachedJSON, getJSON } from '../utils/api';
-import { PageSkeleton } from './Loading';
+import { FiArrowRight, FiStar } from 'react-icons/fi';
+import { useJSON } from '../utils/useJSON';
+import { PageLoadState } from './Loading';
 import { STATES } from '../utils/states';
 import { compact, formatCount, formatRate } from '../utils/uscisPresentation';
 import { CATEGORY_CODES, COMPARE_METRICS, INCOMPLETE_SHARE, MAX_COMPARE, SHORT_LABELS, awaitingColumns, backlogMonths, categorySummary, denialRate, formatMonths, levelOf,
@@ -107,24 +108,13 @@ export default function I140View() {
   useEffect(() => {
     if (saved && saved !== 'all' && !params.get('category')) setParams(writeI140State(readI140State(params, saved), saved), { replace: true });
   }, [saved, params, setParams]);
-  // A kept or prefetched response shows on the first paint.
-  const [response, setResponse] = useState(() => ({ data: cachedJSON('/api/i140') ?? null, error: null }));
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    getJSON('/api/i140', { signal: controller.signal }).then(data => setResponse({ data, error: null }))
-      .catch(error => { if (!controller.signal.aborted) setResponse({ data: null, error: error.message || 'I-140 statistics could not load.' }); });
-    return () => controller.abort();
-  }, [retry]);
+  const { data, error, retry } = useJSON('/api/i140', 'I-140 statistics could not load.');
 
-  const intro = <header className="uscis-intro">
-    <p className="section-kicker">{t("USCIS immigration data · Form I-140")}</p>
-    <h1>{t("I-140 employment-based green card petitions")}</h1>
-    <p>{t("Form I-140 is the petition an employer (or, for some categories, the worker) files with USCIS for an employment-based green card. These are USCIS’s national counts of petitions received, approved, denied and pending. USCIS does not publish I-140 decisions by employer; for employer records, see {0}, the step before most EB-2 and EB-3 petitions.", <Link to="/perm">{t("PERM labor certifications")}</Link>)}</p>
-  </header>;
-  const { data, error } = response;
-  if (!data) return <article className="uscis-page">{intro}{error ? <div className="search-state" role="alert"><p>{t(error)}</p><button className="btn" type="button" onClick={() => setRetry(value => value + 1)}><FiRefreshCw aria-hidden="true" /> {t("Try again")}</button></div>
-    : <PageSkeleton label={t("Loading I-140 statistics…")} controls={2} stats={4} chart rows={6} />}</article>;
+  const intro = <ResearchHeader source={t("USCIS immigration data · Form I-140")} title={t("I-140 employment-based green card petitions")}>
+    {t("Form I-140 is the petition an employer (or, for some categories, the worker) files with USCIS for an employment-based green card. These are USCIS’s national counts of petitions received, approved, denied and pending. USCIS does not publish I-140 decisions by employer; for employer records, see {0}, the step before most EB-2 and EB-3 petitions.", <Link to="/perm">{t("PERM labor certifications")}</Link>)}
+  </ResearchHeader>;
+  if (!data) return <article className="uscis-page">{intro}<PageLoadState error={error} retry={retry}
+      label={t("Loading I-140 statistics…")} controls={2} stats={4} chart rows={6} /></article>;
   if (!data.available) return <article className="uscis-page">{intro}<div className="search-state"><h2>{t("I-140 statistics are being prepared")}</h2><p>{t("Please check back soon.")}</p></div></article>;
 
   const category = state.category, categoryLabel = t(data.categories.find(item => item.code === category)?.label);

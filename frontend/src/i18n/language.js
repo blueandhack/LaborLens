@@ -22,13 +22,16 @@ export function initialLanguage() {
   return 'en';
 }
 
+// Vite serves catalogs as JS modules. Only direct Node imports need a JSON attribute.
+const catalogOptions = import.meta.env ? undefined : { with: { type: 'json' } };
+
 export async function loadTranslation(language) {
-  if (language === 'es') return translator(language, (await import('./es.json', { with: { type: 'json' } })).default);
-  if (language === 'zh-CN') return translator(language, (await import('./zh-CN.json', { with: { type: 'json' } })).default);
-  if (language === 'hi') return translator(language, (await import('./hi.json', { with: { type: 'json' } })).default);
-  if (language === 'ko-KR') return translator(language, (await import('./ko-KR.json', { with: { type: 'json' } })).default);
-  if (language === 'vi') return translator(language, (await import('./vi.json', { with: { type: 'json' } })).default);
-  if (language === 'th') return translator(language, (await import('./th.json', { with: { type: 'json' } })).default);
+  if (language === 'es') return translator(language, (await import('./es.json', catalogOptions)).default);
+  if (language === 'zh-CN') return translator(language, (await import('./zh-CN.json', catalogOptions)).default);
+  if (language === 'hi') return translator(language, (await import('./hi.json', catalogOptions)).default);
+  if (language === 'ko-KR') return translator(language, (await import('./ko-KR.json', catalogOptions)).default);
+  if (language === 'vi') return translator(language, (await import('./vi.json', catalogOptions)).default);
+  if (language === 'th') return translator(language, (await import('./th.json', catalogOptions)).default);
   return english;
 }
 

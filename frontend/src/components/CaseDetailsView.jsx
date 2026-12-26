@@ -1,3 +1,5 @@
+import { PageSkeleton } from './Loading';
+import { textMatcher } from '../utils/textSearch';
 import { useTranslation } from '../i18n/language.js';
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -7,6 +9,8 @@ import {
   FiExternalLink,
   FiMapPin,
   FiRefreshCw,
+  FiSearch,
+  FiX,
 } from "react-icons/fi";
 import { programs } from "../utils/programs";
 import { StatusBadge } from "./CaseResults";
@@ -52,9 +56,8 @@ const visibleEntries = (record) =>
       value != null &&
       value !== "",
   );
-function Field({ entry: [key, value], raw = false, program }) {
-  const t = useTranslation();
-  const display =
+function displayValue(key, value, raw, t) {
+  return (
     !raw &&
     key.includes("DATE") &&
     typeof value === "string" &&
@@ -62,9 +65,15 @@ function Field({ entry: [key, value], raw = false, program }) {
       ? formatCaseDate(value, t)
       : typeof value === "object"
         ? JSON.stringify(value)
-        : String(value);
+        : String(value)
+  );
+}
+
+function Field({ entry: [key, value], raw = false, program }) {
+  const t = useTranslation();
+  const display = displayValue(key, value, raw, t);
   return (
-    <div className="detail-item">
+    <div className={display.length > 80 ? "detail-item is-long" : "detail-item"}>
       <dt className="detail-key" title={key}>
         {t(fieldLabel(key, program))}
       </dt>
@@ -127,12 +136,7 @@ export default function CaseDetailsView() {
   const back = typeof from === "string" && /^\/(?:\?.*|(?:perm|h1b)(?:\?.*)?|employers\/[a-z0-9-]+--[a-f0-9]{24})?$/.test(from)
     ? from : program === "pwd" ? "/" : `/${program}`;
   if (response.key !== requestKey)
-    return (
-      <div className="loading-overlay" role="status">
-        <div className="spinner-large" />
-        <h2>{t("Loading case details")}</h2>
-      </div>
-    );
+    return <PageSkeleton label={t("Loading case details")} controls={0} chart={false} />;
   if (!item || response.error)
     return (
       <div className="search-state" role="alert">
@@ -160,38 +164,6 @@ export default function CaseDetailsView() {
       </div>
     );
   const data = presentCase(item, program, t);
-  const entries = visibleEntries(item);
-  const grouped = [
-    {
-      name: program === "h1b" ? t("Case history and dates") : t("Case and processing"),
-      matches: (key) =>
-        /^(CASE_|VISA_|RECEIVED_|DECISION_|DETERMINATION_|REDETERMINATION_|WITHDRAWAL_|CENTER_|ORIGINAL_)/.test(
-          key,
-        ),
-    },
-    { name: t("Employer"), matches: (key) => /^(EMPLOYER_|EMP_)/.test(key) },
-    {
-      name: t("Job, worksite, and wages"),
-      matches: (key) =>
-        /^(JOB_|PWD_|PW_|WORKSITE_|WAGE_|SOC_|ALT_|BLS_|H2B_)/.test(key),
-    },
-    {
-      name: t("Agent and attorney"),
-      matches: (key) => /^(AGENT_|ATTORNEY_)/.test(key),
-    },
-  ];
-  const groups = [
-    ...grouped.map((group) => ({
-      ...group,
-      entries: entries.filter(([key]) => group.matches(key)),
-    })),
-    {
-      name: t("Other reported information"),
-      entries: entries.filter(
-        ([key]) => !grouped.some((group) => group.matches(key)),
-      ),
-    },
-  ].filter((group) => group.entries.length);
   const issues = Object.entries({
     ...item._DOL_RAW_VALUES,
     ...item._DOL_CELL_ERRORS,
@@ -275,30 +247,7 @@ export default function CaseDetailsView() {
           </Link>
         </p>
       )}
-      <nav
-        className="detail-section-nav"
-        aria-label={t("Case information sections")}
-      >
-        {groups.map((group, index) => (
-          <a key={group.name} href={`#case-section-${index}`}>
-            {group.name}
-          </a>
-        ))}
-      </nav>
-      {groups.map((group, index) => (
-        <section
-          key={group.name}
-          className="detail-section"
-          id={`case-section-${index}`}
-        >
-          <h3>{group.name}</h3>
-          <dl className="details-grid">
-            {group.entries.map((entry) => (
-              <Field program={program} key={entry[0]} entry={entry} />
-            ))}
-          </dl>
-        </section>
-      ))}
+      <CaseFields key={id} item={item} program={program} />
       {variants.length > 0 && (
         <details className="source-records">
           <summary>{t("Additional source records or worksites ({0})", variants.length)}</summary>
@@ -313,5 +262,93 @@ export default function CaseDetailsView() {
         </details>
       )}
     </article>
+  );
+}
+
+function CaseFields({ item, program }) {
+  const t = useTranslation();
+  const [query, setQuery] = useState('');
+  const input = useRef(null);
+  const entries = visibleEntries(item);
+  const grouped = [
+    {
+      name: program === "h1b" ? t("Case history and dates") : t("Case and processing"),
+      matches: (key) =>
+        /^(CASE_|VISA_|RECEIVED_|DECISION_|DETERMINATION_|REDETERMINATION_|WITHDRAWAL_|CENTER_|ORIGINAL_)/.test(
+          key,
+        ),
+    },
+    { name: t("Employer"), matches: (key) => /^(EMPLOYER_|EMP_)/.test(key) },
+    {
+      name: t("Job, worksite, and wages"),
+      matches: (key) =>
+        /^(JOB_|PWD_|PW_|WORKSITE_|WAGE_|SOC_|ALT_|BLS_|H2B_)/.test(key),
+    },
+    {
+      name: t("Agent and attorney"),
+      matches: (key) => /^(AGENT_|ATTORNEY_)/.test(key),
+    },
+  ];
+  const groups = [
+    ...grouped.map((group) => ({
+      ...group,
+      entries: entries.filter(([key]) => group.matches(key)),
+    })),
+    {
+      name: t("Other reported information"),
+      entries: entries.filter(
+        ([key]) => !grouped.some((group) => group.matches(key)),
+      ),
+    },
+  ].filter((group) => group.entries.length);
+  const matches = textMatcher(query);
+  const filtered = groups.map((group, index) => ({
+    ...group,
+    index,
+    entries: group.entries.filter(([key, value]) => matches(
+      key, t(fieldLabel(key, program)), displayValue(key, value, false, t), String(value),
+    )),
+  })).filter(group => group.entries.length);
+  const count = filtered.reduce((sum, group) => sum + group.entries.length, 0);
+
+  return (
+    <>
+      <div role="search" aria-label={t("Search fields and values")} className="case-field-search">
+        <div>
+          <FiSearch aria-hidden="true" />
+          <input ref={input} type="text" aria-label={t("Search fields and values")}
+            placeholder={t("Search fields and values")} value={query} autoComplete="off"
+            onChange={event => setQuery(event.target.value)}
+            onKeyDown={event => { if (event.key === 'Escape') setQuery(''); }} />
+          {query && <button type="button" aria-label={t("Clear search")}
+            onClick={() => { setQuery(''); input.current.focus(); }}><FiX aria-hidden="true" /></button>}
+        </div>
+        <span role="status">{count ? t("{0} of {1} fields", count, entries.length) : t("No matches")}</span>
+      </div>
+      {count > 0 && <nav
+        className="detail-section-nav"
+        aria-label={t("Case information sections")}
+      >
+        {filtered.map((group) => (
+          <a key={group.name} href={`#case-section-${group.index}`}>
+            {group.name}
+          </a>
+        ))}
+      </nav>}
+      {filtered.map((group) => (
+        <section
+          key={group.name}
+          className="detail-section"
+          id={`case-section-${group.index}`}
+        >
+          <h3>{group.name}</h3>
+          <dl className="details-grid">
+            {group.entries.map((entry) => (
+              <Field program={program} key={entry[0]} entry={entry} />
+            ))}
+          </dl>
+        </section>
+      ))}
+    </>
   );
 }

@@ -1,11 +1,12 @@
+import ResearchHeader from './ResearchHeader';
 import { useTranslation } from '../i18n/language.js';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FiArrowRight, FiExternalLink, FiRefreshCw } from 'react-icons/fi';
+import { FiArrowRight, FiExternalLink } from 'react-icons/fi';
 import { useJSON } from '../utils/useJSON';
 import { useResultTracking } from '../utils/useResultTracking';
 import { track } from '../utils/analytics';
-import { PageSkeleton } from './Loading';
+import { PageLoadState } from './Loading';
 import { Legend, Lines } from './StatCharts';
 import { Segmented } from './Compare';
 import {
@@ -179,15 +180,13 @@ export default function ProcessingTimesView() {
   const update = changes => setParams(writeState({ ...state, ...changes }), { replace: true });
   const { data, error, retry } = useJSON(PROCESSING_URL, FAILURE);
   const kind = kindOf(state.type);
-  const intro = <header className="pt-intro">
-    <p className="section-kicker">{t("DOL processing times")}</p>
-    <h1>{t("PERM and prevailing wage processing times")}</h1>
-    <p>{t("How long the Department of Labor takes to issue prevailing wage determinations and decide PERM labor certifications: what DOL says it is working on this month, how long recently decided cases took, and what that means for a case received on a given date.")}</p>
-  </header>;
+  const intro = <ResearchHeader source={t("DOL processing times")} title={t("PERM and prevailing wage processing times")}>
+    {t("How long the Department of Labor takes to issue prevailing wage determinations and decide PERM labor certifications: what DOL says it is working on this month, how long recently decided cases took, and what that means for a case received on a given date.")}
+  </ResearchHeader>;
 
   if (!data) return <article className="pt-page">{intro}
-    {error ? <div className="search-state" role="alert"><p>{error}</p><button className="btn" type="button" onClick={retry}><FiRefreshCw aria-hidden="true" /> {t("Try again")}</button></div>
-      : <PageSkeleton label={t("Loading processing times…")} controls={2} stats={3} chart rows={5} />}</article>;
+    <PageLoadState error={error} retry={retry}
+      label={t("Loading processing times…")} controls={2} stats={3} chart rows={5} /></article>;
 
   const checked = checkedDate(data.source.checkedAt, t);
   return <article className="pt-page">

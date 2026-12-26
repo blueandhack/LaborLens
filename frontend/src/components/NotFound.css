@@ -1,0 +1,7 @@
+.missing-page { max-width: 880px; padding-block: clamp(12px, 6vw, 84px); margin-inline: auto; }
+.missing-page h1 { font-size: clamp(26px, 3vw, 36px); line-height: 1.2; margin-bottom: 10px; }
+.missing-page p { color: var(--text-secondary); max-width: 60ch; }
+.missing-page nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; margin-top: 24px; }
+.missing-page a { padding: 16px; border: 1px solid var(--border-color-strong); border-radius: 6px; text-decoration: none; color: var(--text-secondary); font-size: 14px; }
+.missing-page a:hover { background: var(--input-bg); border-color: var(--focus-ring); }
+.missing-page strong { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; color: var(--focus-ring); margin-bottom: 4px; }

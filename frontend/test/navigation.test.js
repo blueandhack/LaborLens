@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { NAV_GROUPS, NAV_ITEMS, activeNavItem, currentPageLabel } from '../src/utils/navigation.js';
+import { FINDER_PAGES, NAV_GROUPS, NAV_ITEMS, activeNavItem, currentPageLabel } from '../src/utils/navigation.js';
 import { PUBLIC_PATHS } from '../src/utils/seo.js';
 
 test('every public page in the navigation is listed once, in its group', () => {
-  assert.deepEqual(NAV_GROUPS.map(group => group.id), ['dol', 'uscis', 'explore']);
+  assert.deepEqual(NAV_GROUPS.map(group => group.id), ['cases', 'timelines', 'uscis', 'explore']);
+  assert.deepEqual(NAV_GROUPS[0].items.map(item => item.to), ['/', '/perm', '/h1b']);
+  assert.deepEqual(NAV_GROUPS[1].items.map(item => item.to), ['/processing-times', '/visa-bulletin']);
   const paths = NAV_ITEMS.map(item => item.to);
+  const secondaryPages = ['/data', '/privacy/', '/terms/'];
+  assert.deepEqual(paths.toSorted(), PUBLIC_PATHS.filter(path => !secondaryPages.includes(path)).toSorted());
   assert.equal(new Set(paths).size, paths.length);
   for (const path of paths) assert.ok(PUBLIC_PATHS.includes(path), path);
   for (const item of NAV_ITEMS) assert.ok(item.label && item.description, item.to);
@@ -38,4 +42,12 @@ test('administration sections are linkable URLs that fall back to the overview',
   }
   assert.equal(adminSection(''), 'overview');
   assert.equal(adminSection('?section=unknown'), 'overview');
+});
+
+test('the finder includes all public routes and opens standalone documents directly', () => {
+  const paths = FINDER_PAGES.map(page => page.to);
+  assert.equal(paths.length, new Set(paths).size);
+  for (const path of PUBLIC_PATHS) assert.ok(paths.includes(path), path);
+  assert.deepEqual(FINDER_PAGES.filter(page => page.reloadDocument).map(page => page.to),
+    ['/privacy/', '/terms/', '/backups/']);
 });

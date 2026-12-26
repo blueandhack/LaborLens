@@ -1,8 +1,9 @@
+import ResearchHeader from './ResearchHeader';
 import { useTranslation } from '../i18n/language.js';
 import { Link } from 'react-router-dom';
-import { FiArrowRight, FiExternalLink, FiRefreshCw } from 'react-icons/fi';
+import { FiArrowRight, FiExternalLink } from 'react-icons/fi';
 import { useJSON } from '../utils/useJSON';
-import { PageSkeleton } from './Loading';
+import { PageLoadState } from './Loading';
 import { Legend, Lines, StackedColumns } from './StatCharts';
 import { formatCount, formatRate, fyLabel } from '../utils/uscisPresentation';
 import {
@@ -137,15 +138,13 @@ function YearCard({ year, methods }) {
 export default function H1bLotteryView() {
   const t = useTranslation();
   const { data, error, retry } = useJSON(LOTTERY_URL, FAILURE);
-  const intro = <header className="lottery-intro">
-    <p className="section-kicker">{t("USCIS H-1B cap registration")}</p>
-    <h1>{t("H-1B lottery results by year")}</h1>
-    <p>{t("Each March, employers register the workers they want to sponsor for the year’s 85,000 new H-1B visas: 65,000 under the regular cap and 20,000 for holders of a U.S. master’s degree or higher. When there are more registrations than visas, USCIS selects among them. These are USCIS’s counts for every cap year since registration began in {0}, with how each year’s selection ran.", fyLabel(2021))}</p>
-  </header>;
+  const intro = <ResearchHeader source={t("USCIS H-1B cap registration")} title={t("H-1B lottery results by year")}>
+    {t("Each March, employers register the workers they want to sponsor for the year’s 85,000 new H-1B visas: 65,000 under the regular cap and 20,000 for holders of a U.S. master’s degree or higher. When there are more registrations than visas, USCIS selects among them. These are USCIS’s counts for every cap year since registration began in {0}, with how each year’s selection ran.", fyLabel(2021))}
+  </ResearchHeader>;
 
   if (!data) return <article className="lottery-page">{intro}
-    {error ? <div className="search-state" role="alert"><p>{error}</p><button className="btn" type="button" onClick={retry}><FiRefreshCw aria-hidden="true" /> {t("Try again")}</button></div>
-      : <PageSkeleton label={t("Loading lottery results…")} controls={0} stats={4} chart rows={6} />}</article>;
+    <PageLoadState error={error} retry={retry}
+      label={t("Loading lottery results…")} controls={0} stats={4} chart rows={6} /></article>;
 
   const { official, latestOfficial, pending } = splitYears(data.years);
   const rows = chartRows(official);

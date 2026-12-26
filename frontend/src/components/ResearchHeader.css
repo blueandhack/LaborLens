@@ -1,0 +1,40 @@
+.research-header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 12px 24px;
+  padding-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.research-header h1 {
+  font-size: clamp(24px, 2.35vw, 34px);
+  letter-spacing: -.03em;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+.research-header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-self: start;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  color: var(--focus-ring);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.research-header button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.research-header button[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.research-header > p { grid-column: 1 / -1; color: var(--text-secondary); max-width: 85ch; line-height: 1.65; font-size: 15px; }
+.research-header a { color: var(--focus-ring); }
+@media (max-width: 700px) {
+  .research-header { grid-template-columns: minmax(0, 1fr); gap: 0; padding-bottom: 4px; }
+  .research-header > p { padding-bottom: 12px; }
+}
+@media print {
+  .research-header button { display: none; }
+  .research-header > p { display: block; }
+}

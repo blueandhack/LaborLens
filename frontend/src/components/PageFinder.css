@@ -1,0 +1,36 @@
+body:has(.page-finder[open]) { overflow: hidden; }
+.page-finder {
+  padding: 0;
+  width: min(560px, 94vw);
+  max-width: none;
+  margin: min(10dvh, 80px) auto auto;
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border-color-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+}
+.page-finder::backdrop { background: rgba(4, 6, 6, .6); }
+.finder-input, .finder-results a { display: flex; align-items: center; gap: 12px; }
+.finder-input { padding: 5px 6px 5px 18px; border-bottom: 1px solid var(--border-color-strong); }
+.finder-input input {
+  flex: 1; min-width: 0; font: inherit; font-size: 16px;
+  border: 0; background: transparent; color: inherit; padding: 10px 0;
+}
+.finder-input input:focus { outline: none; }
+.finder-input:focus-within { border-color: var(--focus-ring); }
+.finder-input input::placeholder { color: var(--text-secondary); }
+.finder-input button {
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0;
+  background: transparent; cursor: pointer; font-size: 18px; border-radius: 6px;
+}
+.page-finder svg { flex: none; color: var(--focus-ring); }
+.finder-results { padding: 6px; max-height: min(62dvh, 510px); overflow-y: auto; overscroll-behavior: contain; }
+.finder-results h2 { margin: 12px 12px 4px; font-size: 13px; color: var(--text-secondary); }
+.finder-results a {
+  min-height: 44px; padding: 9px 12px; color: inherit; border-radius: 6px;
+  text-decoration: none; font-size: 15px; overflow-wrap: anywhere; outline-offset: -2px;
+}
+.finder-results a:is(:hover, :focus), .finder-input button:hover { background: var(--input-bg); }
+.finder-results small { display: block; color: var(--text-secondary); font-size: 13px; }
+.finder-results p { padding: 24px; text-align: center; }

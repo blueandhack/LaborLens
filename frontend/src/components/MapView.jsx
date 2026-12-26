@@ -1,3 +1,4 @@
+import ResearchHeader from './ResearchHeader';
 import { useTranslation } from '../i18n/language.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -283,11 +284,9 @@ export default function MapView() {
 
   return (
     <article className="map-page">
-      <header className="map-intro">
-        <p className="section-kicker">{t("Worksite map · DOL disclosure records")}</p>
-        <h1>{t("Where sponsored jobs are located")}</h1>
-        <p>{t("Explore H-1B labor condition applications, PERM labor certifications, and prevailing wage determinations by the worksite reported in each case. Zoom from the whole country into a state, a county and a city, and compare filing volume, filings per resident, typical wages, and the share of experienced-level positions.")}</p>
-      </header>
+      <ResearchHeader source={t("Worksite map · DOL disclosure records")} title={t("Where sponsored jobs are located")}>
+        {t("Explore H-1B labor condition applications, PERM labor certifications, and prevailing wage determinations by the worksite reported in each case. Zoom from the whole country into a state, a county and a city, and compare filing volume, filings per resident, typical wages, and the share of experienced-level positions.")}
+      </ResearchHeader>
 
       <form className="map-controls" aria-label={t("Map options")} onSubmit={event => event.preventDefault()}>
         <fieldset className="map-segmented">

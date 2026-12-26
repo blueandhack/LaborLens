@@ -19,7 +19,7 @@ a.ov-chip:hover { color: var(--focus-ring); border-color: var(--focus-ring); }
 .ov-hero-status { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .ov-hero-status > svg { width: 38px; height: 38px; color: var(--ov-tone); flex: 0 0 auto; }
 .ov-hero-status > div { flex: 1 1 260px; min-width: 0; }
-.ov-hero-status h3 { font-size: 24px; letter-spacing: -.02em; margin: 2px 0 4px; }
+.ov-hero-status h2 { font-size: 24px; letter-spacing: -.02em; margin: 2px 0 4px; }
 .ov-hero-status p:not(.section-kicker) { margin: 0; color: var(--text-secondary); font-size: 13px; }
 .ov-hero-status .btn { display: inline-flex; gap: 8px; align-items: center; }
 .ov-checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

@@ -1,7 +1,4 @@
 .lottery-page { max-width: 1500px; margin-inline: auto; min-width: 0; }
-.lottery-intro { padding-block: 8px 24px; max-width: 980px; }
-.lottery-intro h1 { font-size: clamp(30px, 3.2vw, 52px); line-height: 1.12; letter-spacing: -.035em; margin: 14px 0 18px; text-wrap: balance; }
-.lottery-intro > p:not(.section-kicker) { color: var(--text-secondary); line-height: 1.75; max-width: 80ch; }
 
 .lottery-page h2 { font-size: 20px; margin: 0; }
 .lottery-note { color: var(--text-secondary); font-size: 13px; line-height: 1.65; margin: 10px 0 0; max-width: 95ch; }
@@ -71,6 +68,9 @@
   .lottery-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
-  .lottery-stats { grid-template-columns: minmax(0, 1fr); }
+  .lottery-latest { padding-top: 14px; }
+  .lottery-pending { margin-top: 12px; padding: 14px 10px; }
+  .lottery-stat { padding: 12px 9px; overflow-wrap: anywhere; }
+  .lottery-stat dd, .lottery-stats.is-compact .lottery-stat dd { font-size: clamp(18px, 5.4vw, 23px); }
   .lottery-year-list { grid-template-columns: minmax(0, 1fr); }
 }

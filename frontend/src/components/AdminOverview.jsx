@@ -127,7 +127,12 @@ export default function AdminOverview() {
 
   const { data, error, loading } = state;
   if (!data) return <section className="ov" aria-busy={loading}>
-    {error ? <p className="import-notice error" role="alert">{error}</p> : <div className="ov-skeleton" role="status">Loading the overview…</div>}
+    {error ? <>
+      <p className="import-notice error" role="alert">{error}</p>
+      <button type="button" className="btn btn-secondary" onClick={load} disabled={loading}>
+        <FiRefreshCw aria-hidden="true" />{loading ? 'Refreshing…' : 'Try again'}
+      </button>
+    </> : <div className="ov-skeleton" role="status">Loading the overview…</div>}
   </section>;
 
   const checks = healthChecks(data, now);
@@ -146,7 +151,7 @@ export default function AdminOverview() {
       <div className={`ov-hero is-${level}`}>
         <div className="ov-hero-status">
           <LevelIcon aria-hidden="true" />
-          <div><p className="section-kicker">System status</p><h3 id="ov-heading">{LEVEL_TEXT[level]}</h3>
+          <div><p className="section-kicker">System status</p><h2 id="ov-heading">{LEVEL_TEXT[level]}</h2>
             <p>Updated {timeAgo(data.generatedAt, now)} · refreshes every 30 seconds{data.viewer ? ` · signed in as ${data.viewer}` : ''}</p></div>
           <button type="button" className="btn btn-secondary" onClick={load} disabled={loading}><FiRefreshCw className={loading ? 'is-refreshing' : ''} aria-hidden="true" />{loading ? 'Refreshing…' : 'Refresh'}</button>
         </div>

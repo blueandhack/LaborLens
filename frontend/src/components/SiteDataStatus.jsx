@@ -156,7 +156,7 @@ export default function SiteDataStatus() {
   }, [load]);
 
   return <section className="site-data-status" aria-labelledby="site-data-heading">
-    <div className="admin-section-heading"><div><h3 id="site-data-heading">Site data</h3><p className="admin-help">Background refreshes and the summaries they maintain. Updates every 15 seconds while open.</p></div>
+    <div className="admin-section-heading"><div><h2 id="site-data-heading">Site data</h2><p className="admin-help">Background refreshes and the summaries they maintain. Updates every 15 seconds while open.</p></div>
       <button className="btn btn-secondary" onClick={load} disabled={refreshing}><FiRefreshCw className={refreshing ? 'is-refreshing' : ''} />{refreshing ? 'Refreshing…' : 'Refresh status'}</button>
     </div>
     {error && <p role="alert" className="import-notice error">{error} {status ? 'Showing the last loaded status.' : ''}</p>}

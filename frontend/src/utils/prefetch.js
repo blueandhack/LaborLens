@@ -1,3 +1,4 @@
+import { researchLoaders } from '../researchRoutes.js';
 // Starts loading a page's data when a reader points at, focuses, or touches its link,
 // so it is often ready by the time the click lands. Only each page's default view.
 import { prefetchJSON } from './api.js';
@@ -26,6 +27,9 @@ const ROUTES = {
 
 const started = new Map(); // path → time, so repeated hovers do not refetch
 export function prefetchRoute(path) {
+  if (researchLoaders[path]) researchLoaders[path]().catch(() => {
+    // Speculative load. A real navigation can retry and show the page error.
+  });
   if (!ROUTES[path] || Date.now() - (started.get(path) || 0) < 60000) return;
   started.set(path, Date.now());
   prefetchJSON(ROUTES[path]());
