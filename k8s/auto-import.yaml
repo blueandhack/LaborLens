@@ -26,7 +26,7 @@ spec:
             kubernetes.io/hostname: skycat
           containers:
           - name: insights
-            image: ghcr.io/blueandhack/laborlens-backend:abdb8831d011ec4e41b586baa3823a0eea32c350
+            image: ghcr.io/blueandhack/laborlens-backend:58283053e852dddc5d57069e552bb8a30905f634
             imagePullPolicy: Always
             command: ["node", "scripts/refresh-insights.js"]
             env:
@@ -77,7 +77,7 @@ spec:
             kubernetes.io/hostname: skycat
           containers:
           - name: importer
-            image: ghcr.io/blueandhack/laborlens-backend:abdb8831d011ec4e41b586baa3823a0eea32c350
+            image: ghcr.io/blueandhack/laborlens-backend:58283053e852dddc5d57069e552bb8a30905f634
             imagePullPolicy: Always
             command: ["node", "scripts/auto-import.js", "--max-files=6"]
             env:
@@ -138,7 +138,7 @@ spec:
             kubernetes.io/hostname: skycat
           containers:
           - name: importer
-            image: ghcr.io/blueandhack/laborlens-backend:abdb8831d011ec4e41b586baa3823a0eea32c350
+            image: ghcr.io/blueandhack/laborlens-backend:58283053e852dddc5d57069e552bb8a30905f634
             imagePullPolicy: Always
             command: ["node", "scripts/auto-import.js", "--from-year=2008", "--max-files=2", "--backfill", "--programs=pwd,perm,h1b"]
             env:
@@ -195,7 +195,7 @@ spec:
             kubernetes.io/hostname: skycat
           containers:
           - name: i140
-            image: ghcr.io/blueandhack/laborlens-backend:abdb8831d011ec4e41b586baa3823a0eea32c350
+            image: ghcr.io/blueandhack/laborlens-backend:58283053e852dddc5d57069e552bb8a30905f634
             imagePullPolicy: Always
             command: ["node", "scripts/import-i140.js"]
             env:
@@ -245,7 +245,7 @@ spec:
             kubernetes.io/hostname: skycat
           containers:
           - name: oflc-wages
-            image: ghcr.io/blueandhack/laborlens-backend:abdb8831d011ec4e41b586baa3823a0eea32c350
+            image: ghcr.io/blueandhack/laborlens-backend:58283053e852dddc5d57069e552bb8a30905f634
             imagePullPolicy: Always
             command: ["node", "scripts/import-oflc-wages.js"]
             env:
@@ -296,7 +296,7 @@ spec:
             kubernetes.io/hostname: skycat
           containers:
           - name: h1b-lottery
-            image: ghcr.io/blueandhack/laborlens-backend:abdb8831d011ec4e41b586baa3823a0eea32c350
+            image: ghcr.io/blueandhack/laborlens-backend:58283053e852dddc5d57069e552bb8a30905f634
             imagePullPolicy: Always
             command: ["node", "scripts/import-h1b-lottery.js"]
             env:
@@ -345,7 +345,7 @@ spec:
             kubernetes.io/hostname: skycat
           containers:
           - name: uscis-h1b
-            image: ghcr.io/blueandhack/laborlens-backend:abdb8831d011ec4e41b586baa3823a0eea32c350
+            image: ghcr.io/blueandhack/laborlens-backend:58283053e852dddc5d57069e552bb8a30905f634
             imagePullPolicy: Always
             command: ["node", "scripts/import-uscis-h1b.js", "--hub-recent"]
             env:
@@ -396,7 +396,7 @@ spec:
             kubernetes.io/hostname: skycat
           containers:
           - name: processing-times
-            image: ghcr.io/blueandhack/laborlens-backend:abdb8831d011ec4e41b586baa3823a0eea32c350
+            image: ghcr.io/blueandhack/laborlens-backend:58283053e852dddc5d57069e552bb8a30905f634
             imagePullPolicy: Always
             command: ["node", "scripts/refresh-processing-times.js"]
             env:
@@ -448,7 +448,7 @@ spec:
             kubernetes.io/hostname: skycat
           containers:
           - name: visa-bulletin
-            image: ghcr.io/blueandhack/laborlens-backend:abdb8831d011ec4e41b586baa3823a0eea32c350
+            image: ghcr.io/blueandhack/laborlens-backend:58283053e852dddc5d57069e552bb8a30905f634
             imagePullPolicy: Always
             command: ["node", "scripts/refresh-visa-bulletin.js"]
             env:
