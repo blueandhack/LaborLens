@@ -26,7 +26,7 @@ spec:
             kubernetes.io/hostname: skycat
           containers:
           - name: refresh
-            image: ghcr.io/blueandhack/laborlens-backend:33e93a785521e1120f505b9c7882a738f0abd425
+            image: ghcr.io/blueandhack/laborlens-backend:9816f6cd5695fff453b8814d89a95daf7feb2252
             imagePullPolicy: Always
             command: ["node", "scripts/refresh-employers.js", "--worksites", "--directory", "--map", "--profiles"]
             env:
