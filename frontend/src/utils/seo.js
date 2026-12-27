@@ -1,5 +1,6 @@
 import { programs } from './programs.js';
 import { presentCase } from './casePresentation.js';
+import { employerHighlights, dollars, thousands } from './employerHighlights.js';
 
 export const SITE_ORIGIN = 'https://laborlens.fyi';
 export const SITE_NAME = 'LaborLens';
@@ -70,11 +71,23 @@ export function getPageSEO(pathname, search = '') {
   };
 }
 
+// Titles and descriptions carry the employer's own recent figures, so profiles do
+// not share one sentence. Only profiles with enough recent filings are indexed.
 export function getEmployerSEO(profile) {
-  const title = `${profile.name} · H1B Salary & PERM Filing History | LaborLens`;
-  const description = `Research ${profile.name} in public DOL H-1B, PERM, and prevailing wage disclosures. View filing history, reported wage ranges by pay period, job titles, and original sources.`;
+  const { activity, h1bPay, permPay } = employerHighlights(profile);
+  const lead = h1bPay ? ['H-1B', h1bPay] : permPay ? ['PERM', permPay] : null;
+  const title = lead ? `${profile.name} ${lead[0]} Salaries: ${thousands(lead[1].median)} Median | LaborLens`
+    : `${profile.name} · H1B Salary & PERM Filing History | LaborLens`;
+  const count = value => value.toLocaleString('en-US');
+  const facts = [];
+  const filed = [['h1b', 'H-1B'], ['perm', 'PERM'], ['pwd', 'prevailing wage']].filter(([key]) => activity?.counts[key]).map(([key, label]) => `${count(activity.counts[key])} ${label}`);
+  if (filed.length) facts.push(`${profile.name} filed ${filed.length > 1 ? filed.slice(0, -1).join(', ') + ' and ' + filed.at(-1) : filed[0]} applications since ${activity.from}.`);
+  if (lead) facts.push(`Median ${lead[0]} offered salary ${dollars(lead[1].median)}${lead[1].titles?.length
+    ? '; ' + lead[1].titles.slice(0, 2).map(row => `${row.title} ${dollars(row.median)}`).join(', ') : ''}.`);
+  const description = facts.length ? `${facts.join(' ')} From DOL disclosures.`
+    : `Research ${profile.name} in public DOL H-1B, PERM, and prevailing wage disclosures. View filing history, reported wage ranges by pay period, job titles, and original sources.`;
   const canonical = SITE_ORIGIN + '/employers/' + profile.slug;
-  return { title, description, canonical, robots: profile.ready ? 'index, follow' : 'noindex, follow', structuredData: profile.ready ? {
+  return { title, description, canonical, robots: profile.indexable ? 'index, follow' : 'noindex, follow', structuredData: profile.ready ? {
     '@context': 'https://schema.org', '@type': 'WebPage', url: canonical, name: title, description,
     dateModified: profile.snapshotAt, isPartOf: { '@type': 'WebSite', name: 'LaborLens', url: SITE_ORIGIN },
   } : null };

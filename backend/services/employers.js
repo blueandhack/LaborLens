@@ -6,9 +6,24 @@ const { hintFor } = require('./indexHints');
 const { idFor, slugFor, searchKey, nameKey, NAME_VERSION, findIdentity, ensureIdentityIndexes } = require('./employerIdentity');
 const { uscisForIdentity } = require('./uscisH1b');
 const processingTimes = require('./processingTimes');
+const { fields: levelSources, wageLevel } = require('./geo');
 const VERSION = 1;
+// Snapshots from before recent pay, job-title salaries and wage levels were added still
+// render; the nightly job rebuilds the indexable ones first.
+const CONTENT_VERSION = 2;
 // An employer's median needs fewer cases than a national month's; pages show the count.
 const EMPLOYER_MIN_CASES = 10;
+// Pay and wage levels describe the last three calendar years, so they stay current.
+// Only annual wages from $10,000 to $2,000,000 count; other pay periods are never converted.
+const RECENT_YEARS = 3, PAY_MIN = 10000, PAY_MAX = 2000000, TITLE_MIN_CASES = 5, PAY_TITLES = 10;
+const recentFrom = (now = new Date()) => now.getUTCFullYear() - RECENT_YEARS + 1;
+const ANNUAL_UNITS = ['YEAR', 'YR', 'YEARLY', 'ANNUAL', 'ANNUALLY', 'PER YEAR'];
+// Search engines get the profiles with enough recent filings to be useful on their own.
+// The rest stay available to visitors and links, marked noindex and left out of the sitemap.
+const INDEX_RULE = { minRecent: 25, minTotal: 100 };
+const recentFilings = (summaries, from = recentFrom()) => Object.values(summaries || {})
+    .reduce((sum, summary) => sum + (summary?.timeline || []).reduce((count, row) => count + (row._id >= from ? row.count : 0), 0), 0);
+const isIndexable = ({ total, recent }) => total >= INDEX_RULE.minTotal && recent >= INDEX_RULE.minRecent;
 // Case links use the reported name's own slug; profile routes redirect any
 // included name to its combined identity.
 const profileSlugFor = key => slugFor(key);
@@ -147,13 +162,19 @@ const wageFields = {
 };
 // window: the national summary's last whole year ({ from: '2025-10', to: '2026-09' }),
 // over which the employer's own decided PERM or PWD cases are measured.
-function profilePipeline(program, key, window = null) {
+function profilePipeline(program, key, window = null, payFrom = recentFrom()) {
     const config = programs[program], [from, to, period] = wageFields[program];
     const date = '$' + config.date;
     const validDate = { $and: [{ $eq: [{ $type: date }, 'date'] }, { $gte: [date, new Date('1901-01-01')] }, { $lt: [date, new Date('2100-01-01')] }] };
     const groupText = field => ({ $cond: [{ $eq: [{ $type: '$' + field }, 'string'] }, { $trim: { input: '$' + field } }, 'Not reported'] });
     const ranked = expression => [{ $group: { _id: expression, count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }, { $limit: 8 }];
-    const projected = [config.date, config.state, 'EMPLOYER_CITY', 'EMP_CITY', 'JOB_TITLE', 'CASE_STATUS', from, to, period,
+    const levels = levelSources[program].level;
+    const recent = { $and: [validDate, { $gte: [date, new Date(Date.UTC(payFrom, 0, 1))] }] };
+    const annual = { $match: { $expr: { $and: [recent, { $isNumber: '$' + from }, { $gte: ['$' + from, PAY_MIN] }, { $lte: ['$' + from, PAY_MAX] },
+        { $in: [{ $toUpper: groupText(period) }, ANNUAL_UNITS] }] } } };
+    const spread = { count: { $sum: 1 }, median: { $median: { input: '$' + from, method: 'approximate' } },
+        quartiles: { $percentile: { input: '$' + from, p: [0.25, 0.75], method: 'approximate' } } };
+    const projected = [config.date, config.state, 'EMPLOYER_CITY', 'EMP_CITY', 'JOB_TITLE', 'CASE_STATUS', from, to, period, ...levels,
         ...worksiteFields[program].city, ...worksiteFields[program].state, '_DOL_SOURCE.url', '_DOL_SOURCE.filename', '_DOL_SOURCE.fiscalYear',
         ...(window ? ['RECEIVED_DATE', 'VISA_CLASS'] : [])];
     const [fromYear, fromMonth] = window ? window.from.split('-').map(Number) : [], [toYear, toMonth] = window ? window.to.split('-').map(Number) : [];
@@ -177,17 +198,36 @@ function profilePipeline(program, key, window = null) {
             sources: [{ $match: { '_DOL_SOURCE.url': { $regex: '^https://www\\.dol\\.gov/' } } },
                 { $group: { _id: '$_DOL_SOURCE.url', filename: { $first: '$_DOL_SOURCE.filename' }, fiscalYear: { $first: '$_DOL_SOURCE.fiscalYear' }, count: { $sum: 1 } } },
                 { $sort: { count: -1, _id: 1 } }, { $limit: 12 }],
+            // Offered (or prevailing) annual wages: the lower end of each reported range.
+            pay: [annual, { $group: { _id: null, ...spread } }],
+            payTitles: [annual, { $group: { _id: { $toUpper: groupText('JOB_TITLE') }, title: { $first: groupText('JOB_TITLE') }, ...spread } },
+                { $match: { _id: { $ne: 'NOT REPORTED' }, count: { $gte: TITLE_MIN_CASES } } }, { $sort: { count: -1, _id: 1 } }, { $limit: PAY_TITLES }],
+            levels: [{ $match: { $expr: recent } }, { $group: { _id: { $ifNull: [...levels.map(field => '$' + field), null] }, count: { $sum: 1 } } }],
             ...(window ? { processing: [{ $match: { [config.date]: { $gte: new Date(Date.UTC(fromYear, fromMonth - 1, 1)), $lt: new Date(Date.UTC(toYear, toMonth, 1)) } } },
                 ...processingTimes.decisionStages(program)] } : {}),
         } },
     ];
 }
 
+// Whole-dollar medians and quartiles, a median only from enough cases, and wage
+// levels I–IV counted apart from filings that report none.
+const spreadOf = row => ({ count: row.count, p25: Math.round(row.quartiles[0]), median: Math.round(row.median), p75: Math.round(row.quartiles[1]) });
+function recentPay(summary, from) {
+    const overall = summary.pay?.[0];
+    const pay = { from, count: overall?.count || 0, minCases: EMPLOYER_MIN_CASES,
+        ...(overall?.count >= EMPLOYER_MIN_CASES ? spreadOf(overall) : {}),
+        titles: overall?.count >= EMPLOYER_MIN_CASES ? (summary.payTitles || []).map(row => ({ title: row.title, ...spreadOf(row) })) : [] };
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    let unknown = 0;
+    for (const row of summary.levels || []) { const level = wageLevel(row._id); if (level) counts[level] += row.count; else unknown += row.count; }
+    return { pay, levels: { from, counts, unknown } };
+}
+
 // identity: an employer_identities document (or a single reported name).
 async function computeProfile(db, models, identity, { maxTimeMS = 12000, signal } = {}) {
     if (!identity.keys) identity = singleIdentity(identity);
     const keys = identity.keys.length > 1 ? identity.keys : identity.keys[0];
-    const summaries = {};
+    const summaries = {}, payFrom = recentFrom();
     // The national figures for the last whole year, kept with the employer's own so the
     // two always describe the same months.
     const national = await db.collection(processingTimes.COLLECTION).findOne({ _id: 'disclosures', schemaVersion: processingTimes.SCHEMA_VERSION },
@@ -195,7 +235,7 @@ async function computeProfile(db, models, identity, { maxTimeMS = 12000, signal 
     for (const [program, info] of Object.entries(identity.programs || {})) {
         if (!info?.count || !models[program]) continue;
         const window = national?.[program]?.recent?.from ? national[program].recent : null;
-        const [summary] = await models[program].collection.aggregate(profilePipeline(program, keys, window), {
+        const [summary] = await models[program].collection.aggregate(profilePipeline(program, keys, window, payFrom), {
             hint: await hintFor(models[program].collection, indexNames.company), maxTimeMS, allowDiskUse: false, signal, comment: 'laborlens-employer-profile',
         }).toArray();
         const recent = await models[program].collection.find({ [programs[program].company]: Array.isArray(keys) ? { $in: keys } : keys }, {
@@ -205,11 +245,12 @@ async function computeProfile(db, models, identity, { maxTimeMS = 12000, signal 
         const places = await employerPlaces(db, models[program], program, keys, { maxTimeMS, signal })
             .catch(error => { if (signal?.aborted) throw error; console.error('Employer worksite map failed:', error.message); return null; });
         summaries[program] = { ...summary, totalCount: summary.total[0]?.count || 0, recent, places,
+            ...recentPay(summary, payFrom),
             ...(window ? { processing: { from: window.from, to: window.to, minCases: EMPLOYER_MIN_CASES,
                 queues: processingTimes.summarizeQueues(summary.processing, program, EMPLOYER_MIN_CASES), national: window.queues } } : {}) };
-        delete summaries[program].total;
+        delete summaries[program].total; delete summaries[program].payTitles;
     }
-    const snapshot = { _id: cacheIdFor(identity), version: VERSION, summaries, updatedAt: new Date() };
+    const snapshot = { _id: cacheIdFor(identity), version: VERSION, content: CONTENT_VERSION, summaries, updatedAt: new Date() };
     await db.collection('employer_profiles').replaceOne({ _id: snapshot._id }, snapshot, { upsert: true });
     await db.collection('employer_profile_requests').deleteMany({ _id: { $in: [identity._id, ...identity.keys.map(idFor)] } });
     return snapshot;
@@ -246,7 +287,8 @@ async function getProfile(db, models, slug, { refresh = true } = {}) {
         .map(member => ({ id: member._id, key: member.key, name: display(member.name), location: member.location || null, programs: programCounts(member) })) : [];
     // USCIS petition decisions are a small live lookup; a failure never blocks the profile.
     const uscis = await uscisForIdentity(db, identity.keys.map(idFor)).catch(error => { console.error('USCIS profile lookup failed:', error.message); return null; });
-    return { ...publicEmployer(identity), ready, summaries, similarNames, uscis, snapshotAt: snapshot?.updatedAt || null,
+    const indexable = ready && isIndexable({ total: totalFilings(identity), recent: recentFilings(summaries) });
+    return { ...publicEmployer(identity), ready, indexable, summaries, similarNames, uscis, snapshotAt: snapshot?.updatedAt || null,
         ...(combined ? { reportedNames, grouping: { kind: identity.grouping?.kind || 'automatic', description: identity.grouping?.description || '',
             reason: identity.grouping?.reason || '', evidence: identity.grouping?.evidence || [], policy: GROUPING_POLICY } } : {}) };
 }
@@ -265,20 +307,24 @@ async function featuredEmployers(db, limit) {
         .map(row => row.keys ? row : singleIdentity(row));
 }
 
-// Each snapshot's program list, without reading its summaries back out.
+// Each snapshot's program list, content version and recent filing count, without
+// reading its summaries back out.
 async function snapshotPrograms(db, ids) {
+    const from = recentFrom();
     const rows = await db.collection('employer_profiles').aggregate([
         { $match: { version: VERSION, ...(ids ? { _id: { $in: ids } } : {}) } },
-        { $project: { updatedAt: 1, programs: { $map: { input: { $objectToArray: { $ifNull: ['$summaries', {}] } }, in: '$$this.k' } } } },
+        { $project: { updatedAt: 1, content: { $ifNull: ['$content', 1] }, programs: { $map: { input: { $objectToArray: { $ifNull: ['$summaries', {}] } }, in: '$$this.k' } },
+            recent: { $sum: { $map: { input: { $objectToArray: { $ifNull: ['$summaries', {}] } }, as: 'summary', in: { $sum: { $map: {
+                input: { $filter: { input: { $ifNull: ['$$summary.v.timeline', []] }, cond: { $gte: ['$$this._id', from] } } }, in: '$$this.count' } } } } } } } },
     ], { maxTimeMS: 30000 }).toArray();
     return new Map(rows.map(row => [row._id, row]));
 }
 const isComplete = (identity, snapshot) => Boolean(snapshot) && Object.entries(identity.programs || {}).every(([program, info]) => !info?.count || snapshot.programs.includes(program));
 const totalFilings = identity => Object.values(identity.programs || {}).reduce((sum, info) => sum + (info?.count || 0), 0);
 
-// Indexable profiles: every identity whose current summary is complete, not
-// only the featured ones. Very small employers are left to directory links.
-const SITEMAP_MIN_FILINGS = 50, SITEMAP_LIMIT = 50000;
+// The profiles search engines may index (see isIndexable): complete, with enough
+// filings overall and in recent years. The rest are left to directory links.
+const SITEMAP_LIMIT = 50000;
 async function sitemapEmployers(db) {
     const collection = db.collection(await identitiesReady(db) ? 'employer_identities' : 'employers');
     const snapshots = await snapshotPrograms(db);
@@ -290,7 +336,7 @@ async function sitemapEmployers(db) {
             { projection: { key: 1, keys: 1, slug: 1, scope: 1, programs: 1, featured: 1 }, maxTimeMS: 5000 }).toArray();
         for (const row of found) {
             const identity = row.keys ? row : singleIdentity(row), snapshot = snapshots.get(cacheIdFor(identity)), total = totalFilings(identity);
-            if (!isComplete(identity, snapshot) || (!identity.featured && total < SITEMAP_MIN_FILINGS)) continue;
+            if (!isComplete(identity, snapshot) || !isIndexable({ total, recent: snapshot.recent })) continue;
             rows.push({ slug: identity.slug || slugFor(identity.key), updatedAt: snapshot.updatedAt, total });
         }
     }
@@ -299,7 +345,8 @@ async function sitemapEmployers(db) {
 
 // After the featured profiles, prepare missing summaries for the largest
 // employers until the time budget runs out, so coverage grows each night.
-// Existing summaries are left alone; they refresh when visited.
+// Existing summaries are left alone (they refresh when visited), except that
+// indexable profiles from before CONTENT_VERSION are rebuilt.
 async function backfillProfiles(db, models, { signal, budgetMs, deadline = Date.now() + (budgetMs || 0), minFilings = 100, skip = new Set(), onProgress = () => {} } = {}) {
     if (!(deadline > Date.now()) || !await identitiesReady(db)) return 0;
     const candidates = await db.collection('employer_identities').find({ total: { $gte: minFilings } }, {
@@ -311,7 +358,10 @@ async function backfillProfiles(db, models, { signal, budgetMs, deadline = Date.
         const snapshots = await snapshotPrograms(db, page.map(cacheIdFor));
         for (const identity of page) {
             if (Date.now() >= deadline) break;
-            if (isComplete(identity, snapshots.get(cacheIdFor(identity)))) continue;
+            // Complete summaries are rebuilt only to add newer content to an indexable profile.
+            const snapshot = snapshots.get(cacheIdFor(identity));
+            if (isComplete(identity, snapshot) && (snapshot.content >= CONTENT_VERSION
+                || !isIndexable({ total: totalFilings(identity), recent: snapshot.recent }))) continue;
             signal?.throwIfAborted();
             try { await computeProfile(db, models, identity, { signal, maxTimeMS: 120000 }); built++; }
             catch (error) { signal?.throwIfAborted(); await onProgress({ event: 'profile-failed', employer: identity.name, error: error.message }); continue; }
@@ -375,4 +425,4 @@ async function refreshFeatured(db, models, { signal, maxProfiles = 20, backfillM
     await onProgress({ event: 'profile-requests', ...requests, remaining: await db.collection('employer_profile_requests').countDocuments({}, { maxTimeMS: 5000 }) });
     await backfillProfiles(db, models, { signal, deadline, skip: attempted, onProgress });
 }
-module.exports = { idFor, slugFor, profileSlugFor, searchKey, publicEmployer, resolveIdentity, ensureEmployerIndexes, listEmployers, suggestions, refreshDirectory, profilePipeline, computeProfile, getProfile, refreshFeatured, refreshRequested, backfillProfiles, featuredEmployers, sitemapEmployers, clearEmployerProgram, cacheIdFor };
+module.exports = { isIndexable, recentFilings, recentFrom, INDEX_RULE, CONTENT_VERSION, idFor, slugFor, profileSlugFor, searchKey, publicEmployer, resolveIdentity, ensureEmployerIndexes, listEmployers, suggestions, refreshDirectory, profilePipeline, computeProfile, getProfile, refreshFeatured, refreshRequested, backfillProfiles, featuredEmployers, sitemapEmployers, clearEmployerProgram, cacheIdFor };

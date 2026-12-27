@@ -6,7 +6,7 @@ const { randomUUID } = require('node:crypto');
 const { programs, searchIndexes } = require('../services/searchConfig');
 const { groups } = require('../services/employerGroups');
 const { refreshIdentities, findIdentity } = require('../services/employerIdentity');
-const { refreshDirectory, computeProfile, getProfile, suggestions, slugFor, idFor, listEmployers, cacheIdFor, refreshFeatured, backfillProfiles, sitemapEmployers } = require('../services/employers');
+const { refreshDirectory, computeProfile, getProfile, suggestions, slugFor, idFor, listEmployers, cacheIdFor, refreshFeatured, backfillProfiles, sitemapEmployers, INDEX_RULE } = require('../services/employers');
 const { searchCases, countCases, invalidateCounts } = require('../services/caseSearch');
 const { computeInsights } = require('../services/searchInsights');
 const { createEmployerRoutes } = require('../routes/employers');
@@ -185,13 +185,20 @@ test('employer identities combine spelling variants, FEIN-linked renames and rev
             assert.equal(legacy.status, 301); assert.equal(legacy.headers.get('location'), '/employers/' + slugFor(group.key));
             const variant = await fetch(base + '/employers/' + slugFor('cognizant technology solutions us corporation'), { redirect: 'manual' });
             assert.equal(variant.headers.get('location'), '/employers/' + slugFor('cognizant technology solutions us corp'));
-            const sitemap = await (await fetch(base + '/employers/sitemap.xml')).text();
-            assert(sitemap.includes(slugFor(group.key)));
+            // Fixture employers are far smaller than the real indexing minimum; here the
+            // sitemap only needs to list the group under its canonical slug.
+            const rule = { ...INDEX_RULE };
+            Object.assign(INDEX_RULE, { minTotal: 1, minRecent: 1 });
+            try {
+                const sitemap = await (await fetch(base + '/employers/sitemap.xml')).text();
+                assert(sitemap.includes(slugFor(group.key)));
+                assert(!sitemap.includes(slugFor('infosys ltd.')), 'aliases redirect and are not listed');
+            } finally { Object.assign(INDEX_RULE, rule); }
             const featured = await (await fetch(base + '/api/employers')).json();
             assert(featured.employers.some(row => row.groupId === group.id));
         } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
     });
-    await t.test('nightly backfill prepares missing summaries and the sitemap lists every complete, substantial profile', async () => {
+    await t.test('nightly backfill prepares missing summaries and the sitemap lists every complete, indexable profile', async () => {
         const identities = connection.db.collection('employer_identities');
         await connection.db.collection('employer_profiles').deleteMany({});
         await identities.updateMany({}, { $unset: { featured: '', featuredRank: '' } });
@@ -201,11 +208,18 @@ test('employer identities combine spelling variants, FEIN-linked renames and rev
         assert.equal(built, all.length);
         for (const identity of all) assert(await connection.db.collection('employer_profiles').findOne({ _id: cacheIdFor(identity) }), identity.name);
         assert.equal(await backfillProfiles(connection.db, models, { budgetMs: 60000, minFilings: 1 }), 0, 'complete summaries are not rebuilt');
-        const listed = (await sitemapEmployers(connection.db)).map(row => row.slug).sort();
-        assert.deepEqual(listed, all.filter(row => row.total >= 50).map(row => row.slug).sort(), 'small unfeatured employers stay out of the sitemap');
+        assert.deepEqual(await sitemapEmployers(connection.db), [], 'every fixture employer is below the real indexing minimum');
         await identities.updateOne({ _id: all[0]._id }, { $set: { featured: true, featuredRank: 0 } });
-        assert((await sitemapEmployers(connection.db)).some(row => row.slug === all[0].slug), 'featured profiles are always listed');
-        await connection.db.collection('employer_profiles').updateOne({ _id: cacheIdFor(all[0]) }, { $set: { summaries: {} } });
-        assert(!(await sitemapEmployers(connection.db)).some(row => row.slug === all[0].slug), 'incomplete summaries are not indexable');
+        assert.deepEqual(await sitemapEmployers(connection.db), [], 'featured status does not bypass the minimum');
+        const rule = { ...INDEX_RULE };
+        Object.assign(INDEX_RULE, { minTotal: 50, minRecent: 1 });
+        try {
+            const listed = (await sitemapEmployers(connection.db)).map(row => row.slug).sort();
+            const substantial = all.filter(row => row.total >= 50);
+            assert(substantial.length > 0);
+            assert.deepEqual(listed, substantial.map(row => row.slug).sort(), 'small employers stay out of the sitemap');
+            await connection.db.collection('employer_profiles').updateOne({ _id: cacheIdFor(substantial[0]) }, { $set: { summaries: {} } });
+            assert(!(await sitemapEmployers(connection.db)).some(row => row.slug === substantial[0].slug), 'incomplete summaries are not indexable');
+        } finally { Object.assign(INDEX_RULE, rule); }
     });
 });

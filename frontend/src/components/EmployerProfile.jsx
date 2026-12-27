@@ -12,6 +12,8 @@ import NotFound from './NotFound';
 import EmployerPlaces from './EmployerPlaces';
 import EmployerUscis from './EmployerUscis';
 import EmployerTiming from './EmployerTiming';
+import EmployerHighlights from './EmployerHighlights';
+import EmployerPay from './EmployerPay';
 import './Employers.css';
 import './MapView.css';
 
@@ -43,6 +45,7 @@ function ProgramProfile({ employer, program, summary }) {
         <p>{t("These are the minimum and maximum reported values, not typical pay, total compensation, or verified payroll amounts.")}</p>
       </section>
     </div>
+    <EmployerPay program={program} summary={summary} />
     <EmployerTiming program={program} processing={summary.processing} />
     <EmployerPlaces employer={employer} program={program} places={summary.places} />
     <div className="employer-breakdowns"><RankedNames title={t("Common job titles")} rows={summary.jobs} /><RankedNames title={t("Employer addresses")} rows={summary.employers} locations /><RankedNames title={t("Reported primary worksites")} rows={summary.worksites} locations /></div>
@@ -92,6 +95,7 @@ export default function EmployerProfile({ initialProfile }) {
         <small>{t("Approvals")}</small>
       </a>}
     </nav>
+    <EmployerHighlights profile={profile} />
     {profile.groupId ? <aside className="employer-verified-names">
       <strong>{t("Combined profile · {0} reported filing names{1}", profile.reportedNames.length, profile.grouping.kind === 'reviewed' ? (" " + t("· reviewed")) : '')}</strong>
       <details><summary>{t("Included names, counts, and matching evidence")}</summary>

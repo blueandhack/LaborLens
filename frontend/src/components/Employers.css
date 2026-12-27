@@ -170,3 +170,28 @@
   .employer-program-nav a { padding: 10px; }
   .employer-program-nav a:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
+
+/* At a glance and salaries by job title. Level colors match the wage checker and lottery pages. */
+.employer-highlights, .employer-pay { --level-1: var(--status-withdrawn); --level-2: var(--accent-primary); --level-3: var(--accent-secondary); --level-4: var(--status-certified); }
+.employer-highlights { margin: 8px 0 28px; padding: 22px 24px; border: 1px solid var(--border-color-strong); border-radius: 6px; }
+.employer-highlights h2 { font-size: 18px; margin: 0 0 14px; overflow-wrap: anywhere; }
+.employer-highlights dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 18px 28px; margin: 0; }
+.employer-highlights dt { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.employer-highlights dd { margin: 0; display: grid; gap: 4px; }
+.employer-highlights dd strong { font-size: clamp(20px, 1.8vw, 26px); font-weight: 500; font-variant-numeric: tabular-nums; }
+.employer-highlights dd small { color: var(--text-secondary); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.employer-highlights > p { margin: 16px 0 0; font-size: 12px; color: var(--text-secondary); }
+.employer-pay { margin-top: 32px; }
+.employer-pay > p, .employer-levels > p { font-size: 13px; color: var(--text-secondary); max-width: 760px; }
+.employer-pay-table tbody th { font-weight: 500; white-space: normal; overflow-wrap: anywhere; max-width: 320px; }
+.employer-pay-table tfoot th, .employer-pay-table tfoot td { color: var(--text-secondary); border-bottom: 0; }
+.employer-levels { margin-top: 22px; max-width: 760px; }
+.employer-levels h4 { font-size: 13px; margin: 0 0 10px; }
+.employer-level-bar { display: flex; height: 12px; border-radius: 3px; overflow: hidden; background: var(--border-color); }
+.employer-level-bar i { flex: var(--share) 0 0; min-width: 2px; }
+.employer-levels ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 0; margin: 12px 0 0; font-size: 13px; }
+.employer-levels li { display: flex; align-items: center; gap: 8px; }
+.employer-levels li strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.employer-level-key { width: 10px; height: 10px; border-radius: 2px; }
+.employer-pay .is-level-1 { background: var(--level-1); } .employer-pay .is-level-2 { background: var(--level-2); }
+.employer-pay .is-level-3 { background: var(--level-3); } .employer-pay .is-level-4 { background: var(--level-4); }

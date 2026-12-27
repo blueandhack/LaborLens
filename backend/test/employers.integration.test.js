@@ -5,10 +5,11 @@ const express = require('express');
 const { randomUUID } = require('node:crypto');
 const { programs, searchIndexes } = require('../services/searchConfig');
 const { addWorksite, normalizeWorksites } = require('../services/worksites');
-const { refreshDirectory, suggestions, computeProfile, getProfile, slugFor, refreshFeatured, refreshRequested } = require('../services/employers');
+const { refreshDirectory, suggestions, computeProfile, getProfile, slugFor, refreshFeatured, refreshRequested, sitemapEmployers, backfillProfiles, cacheIdFor } = require('../services/employers');
 const { searchCases, countCases, buildSearch, invalidateCounts } = require('../services/caseSearch');
 const { computeInsights } = require('../services/searchInsights');
 const { createEmployerRoutes } = require('../routes/employers');
+const { refreshIdentities } = require('../services/employerIdentity');
 
 test('employer directory, profiles and indexed worksite search preserve identity and source semantics', { skip: !process.env.MONGO_TEST_URI }, async t => {
     const connection = await mongoose.createConnection(process.env.MONGO_TEST_URI, { dbName: 'employers_' + randomUUID().replaceAll('-', ''), autoIndex: false }).asPromise();
@@ -99,6 +100,38 @@ test('employer directory, profiles and indexed worksite search preserve identity
         await refreshDirectory(connection.db, models);
         assert.deepEqual((await suggestions(connection.db, 'Synthropic')).map(row => row.id).sort(), before, 'refresh must preserve profile URLs');
     });
+    await t.test('recent pay keeps annual wages only, by job title, with wage levels I–IV', async () => {
+        const config = programs.h1b, year = new Date().getUTCFullYear();
+        const row = (i, title, wage, unit, level, date = new Date(Date.UTC(year, 0, 15))) => addWorksite({ CASE_NUMBER: `pay-${i}`,
+            [config.employer]: 'Pay Example LLC', [config.company]: 'pay example llc', [config.city]: 'austin', [config.state]: 'TX',
+            WORKSITE_CITY: 'Austin', WORKSITE_STATE: 'TX', JOB_TITLE: title, JOB_TITLE_LOWER: title.toLowerCase(), [config.date]: date,
+            CASE_STATUS: 'Certified', WAGE_RATE_OF_PAY_FROM: wage, WAGE_UNIT_OF_PAY: unit, ...(level ? { PW_WAGE_LEVEL: level } : {}) }, 'h1b');
+        let i = 0;
+        await models.h1b.collection.insertMany([
+            ...Array.from({ length: 12 }, (_, n) => row(i++, 'DATA SCIENTIST', 150000, 'Year', n < 8 ? 'II' : 'IV')),
+            ...Array.from({ length: 6 }, () => row(i++, 'Analyst', 80000, 'Year', 'I')),
+            ...Array.from({ length: 3 }, () => row(i++, 'Intern', 50000, 'Year')),
+            // Hourly rates are never converted; implausible annual amounts and older years are left out.
+            ...Array.from({ length: 4 }, () => row(i++, 'Analyst', 50, 'Hour', 'Level III')),
+            ...Array.from({ length: 2 }, () => row(i++, 'Analyst', 5000, 'Year')),
+            ...Array.from({ length: 3 }, () => row(i++, 'Analyst', 300000, 'Year', 'IV', new Date('2015-06-01'))),
+        ]);
+        await normalizeWorksites(models.h1b, 'h1b');
+        await refreshDirectory(connection.db, models);
+        const employer = await connection.db.collection('employers').findOne({ key: 'pay example llc' });
+        const snapshot = await computeProfile(connection.db, models, employer);
+        assert.equal(snapshot.content, 2);
+        const { pay, levels } = snapshot.summaries.h1b;
+        assert.equal(pay.from, year - 2);
+        assert.deepEqual([pay.count, pay.p25, pay.median, pay.p75], [21, 80000, 150000, 150000]);
+        assert.deepEqual(pay.titles.map(title => [title.title, title.count, title.median]), [['DATA SCIENTIST', 12, 150000], ['Analyst', 6, 80000]],
+            'titles need five annual cases; the intern median is not shown');
+        assert.deepEqual(levels.counts, { 1: 6, 2: 8, 3: 4, 4: 4 });
+        assert.equal(levels.unknown, 5);
+        const profile = await getProfile(connection.db, models, employer.slug, { refresh: false });
+        assert.equal(profile.ready, true);
+        assert.equal(profile.indexable, false, '30 filings are too few for search engines');
+    });
     await t.test('PERM and PWD summaries measure decided cases over the national summary’s year', async () => {
         const { COLLECTION, SCHEMA_VERSION } = require('../services/processingTimes');
         await connection.db.collection(COLLECTION).insertOne({ _id: 'disclosures', schemaVersion: SCHEMA_VERSION,
@@ -167,6 +200,41 @@ test('employer directory, profiles and indexed worksite search preserve identity
         assert(request.deferredAt, 'a timeout is recorded as deferred');
         assert(request.retryAfter.getTime() - before > 23 * 60 * 60 * 1000, 'the next page-request attempt waits a day');
         await requests.deleteMany({});
+    });
+    await t.test('only profiles with enough recent filings are indexed, listed and upgraded', async () => {
+        const { isIndexable, INDEX_RULE } = require('../services/employers');
+        assert.deepEqual(INDEX_RULE, { minRecent: 25, minTotal: 100 });
+        assert.equal(isIndexable({ total: 100, recent: 25 }), true);
+        assert.equal(isIndexable({ total: 99, recent: 500 }), false);
+        assert.equal(isIndexable({ total: 5000, recent: 24 }), false, 'a large but inactive employer is not indexed');
+        const employer = await connection.db.collection('employers').findOne({ key: 'synthropic, inc.' });
+        await computeProfile(connection.db, models, employer);
+        assert.equal((await getProfile(connection.db, models, employer.slug, { refresh: false })).indexable, false, '90 filings are below the minimum');
+        // This year's filings bring the employer to 120 in total.
+        const config = programs.h1b, year = new Date().getUTCFullYear();
+        await models.h1b.collection.insertMany(Array.from({ length: 30 }, (_, i) => addWorksite({ CASE_NUMBER: `h1b-current-${i}`,
+            [config.employer]: 'Synthropic, Inc.', [config.company]: 'synthropic, inc.', [config.city]: 'austin', [config.state]: 'TX',
+            WORKSITE_CITY: 'Austin', WORKSITE_STATE: 'TX', JOB_TITLE: 'Software Engineer', [config.date]: new Date(Date.UTC(year, 0, 15)),
+            CASE_STATUS: 'Certified', WAGE_RATE_OF_PAY_FROM: 130000, WAGE_UNIT_OF_PAY: 'Year' }, 'h1b')));
+        await normalizeWorksites(models.h1b, 'h1b');
+        await refreshDirectory(connection.db, models);
+        const grown = await connection.db.collection('employers').findOne({ key: 'synthropic, inc.' });
+        await computeProfile(connection.db, models, grown);
+        assert.equal((await getProfile(connection.db, models, grown.slug, { refresh: false })).indexable, true);
+        const listed = (await sitemapEmployers(connection.db)).map(row => row.slug);
+        assert(listed.includes(grown.slug));
+        assert(!listed.includes(slugFor('pay example llc')), 'small profiles stay out of the sitemap');
+
+        // Snapshots from before the new content still render; the nightly job rebuilds only indexable ones.
+        await refreshIdentities(connection.db, models);
+        const identities = await Promise.all(['synthropic, inc.', 'pay example llc'].map(key => connection.db.collection('employer_identities').findOne({ keys: key })));
+        for (const identity of identities) await computeProfile(connection.db, models, identity);
+        const [grownId, payId] = identities.map(cacheIdFor);
+        const snapshots = connection.db.collection('employer_profiles');
+        await snapshots.updateMany({ _id: { $in: [grownId, payId] } }, { $unset: { content: '' } });
+        await backfillProfiles(connection.db, models, { deadline: Date.now() + 60000, minFilings: 1 });
+        assert.equal((await snapshots.findOne({ _id: grownId })).content, 2);
+        assert.equal((await snapshots.findOne({ _id: payId })).content, undefined);
     });
     await t.test('public API, canonical redirects and real missing-page status work together', async () => {
         const app = express(), routes = createEmployerRoutes({ db: () => connection.db, models, render: (url, profile) => `<html><title>${profile?.name || url}</title></html>` });

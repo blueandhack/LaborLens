@@ -63,7 +63,7 @@ function createEmployerRoutes({ db, models, render = renderDocument }) {
                 .set('X-Robots-Tag', 'noindex, follow').type('html').send(await render('/employers', null, []));
             if (profile && profile.slug !== req.params.slug) return res.redirect(301, '/employers/' + profile.slug);
             res.status(profile ? 200 : 404).set('Cache-Control', profile?.ready ? 'public, max-age=60' : 'no-store')
-                .set('X-Robots-Tag', profile?.ready ? 'index, follow' : 'noindex, follow').type('html')
+                .set('X-Robots-Tag', profile?.indexable ? 'index, follow' : 'noindex, follow').type('html')
                 .send(await render(profile ? '/employers/' + profile.slug : '/not-found', profile));
         } catch (error) { next(error); }
     });
