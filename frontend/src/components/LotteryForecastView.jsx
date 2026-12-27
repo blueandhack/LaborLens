@@ -10,11 +10,13 @@ import { usePlaces } from '../utils/usePlaces';
 import { PageSkeleton } from './Loading';
 import { Combobox } from './WageInputs';
 import WagePreview from './WagePreview';
+import OddsShareCard from './OddsShareCard';
 import { isPreviewBaseline } from '../utils/wagePreview';
 import EmployerAutocomplete from './EmployerAutocomplete';
 import { fyLabel } from '../utils/uscisPresentation';
 import { LOTTERY_URL } from '../utils/h1bLottery';
 import { ROMAN, UNITS, compareURL, formatShort, formatYearly, levelMet, levelName, lookupURL, nextLevel, occupationSections, toYearly } from '../utils/wageLevels';
+import { oddsCardModel, readShared } from '../utils/oddsCard';
 import { LEVELS, chanceOf, chanceRange, forecastOdds, formatChance, formatRange, levelShares, readOddsState, writeOddsState } from '../utils/lotteryForecast';
 import './UscisView.css';
 import './Employers.css';
@@ -106,8 +108,18 @@ function Headline({ result, level, advanced, central, below, forecast }) {
   </section>;
 }
 
+// Someone opened a shared card's link: their level and degree, at today's estimate.
+function SharedEstimate({ forecast, result, central, shared }) {
+  const t = useTranslation();
+  const card = oddsCardModel({ forecast, result, central, level: shared.level, advanced: shared.advanced }, t);
+  return <section className="forecast-shared" aria-labelledby="forecast-shared-title">
+    <h2 id="forecast-shared-title">{t("Someone shared an estimate with you")}</h2>
+    <p>{t("{0}: about {1} in the {2}, likely range {3}. Your chance depends on your own offer, so enter your occupation, worksite, salary and degree below to get yours.", <strong>{card.profile}</strong>, <strong>{card.chance}</strong>, card.lottery, card.rangeValue)}</p>
+  </section>;
+}
+
 // The 4 × 2 grid of chances: the best and worst cases for anyone.
-function Matrix({ result, central, level, advanced }) {
+function Matrix({ result, central, level, advanced, shared = false }) {
   const t = useTranslation();
   const best = chanceOf(central.odds, 4, true), worst = chanceOf(central.odds, 1, false);
   return <section className="wage-section" aria-labelledby="forecast-matrix-title">
@@ -121,7 +133,7 @@ function Matrix({ result, central, level, advanced }) {
           const mine = item === level && degree === advanced;
           return <td key={String(degree)} className={mine ? 'is-mine' : undefined}>
             <strong>{t(formatChance(chanceOf(central.odds, item, degree)))}</strong>
-            <small>{t(formatRange(chanceRange(result.scenarios, item, degree)))}{mine ? (" " + t("· you")) : ''}</small>
+            <small>{t(formatRange(chanceRange(result.scenarios, item, degree)))}{mine ? (" " + (shared ? t("· shared") : t("· you"))) : ''}</small>
           </td>;
         })}
       </tr>)}</tbody>
@@ -288,7 +300,7 @@ export default function LotteryForecastView() {
   // be a genuine estimate, and refreshing an example should keep it excluded.
   const example = useLocation().state?.lotteryExample;
   const update = (changes, fromExample = false) => {
-    setParams(writeOddsState({ ...state, ...changes }), { replace: true, state: fromExample ? { lotteryExample: true } : null });
+    setParams(writeOddsState({ ...state, shared: '', ...changes }), { replace: true, state: fromExample ? { lotteryExample: true } : null });
   };
 
   const forecast = lottery.data?.forecast;
@@ -307,6 +319,11 @@ export default function LotteryForecastView() {
   const employer = employerText ?? employerName ?? '';
   const resolvingEmployer = state.employer && employerText == null && employerName == null;
   const inputs = capSubject ? JSON.stringify([state, employer]) : state.situation;
+  const shared = capSubject && !ready ? readShared(state.shared) : null;
+  useEffect(() => {
+    const arrival = readShared(state.shared);
+    if (arrival) track('lottery_share_open', { wage_level: ROMAN[arrival.level], degree: arrival.advanced ? 'us_masters' : 'other' });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = !capSubject || (ready && !lookup.loading && !resolvingEmployer && wageText == null);
   useResultTracking(example ? null : inputs, Boolean(result && shown && !example), () => {
     if (!capSubject) {
@@ -340,6 +357,7 @@ export default function LotteryForecastView() {
   return <article className="lottery-page forecast-page">
     {intro}
     <Disclaimer forecast={forecast} />
+    {shared && <SharedEstimate forecast={forecast} result={result} central={central} shared={shared} />}
 
     <div className="forecast-form" role="group" aria-label={t("Your situation")}>
       <Choice legend={t("Do you need the lottery?")} name="situation" value={state.situation} onChange={value => update({ situation: value })} options={[
@@ -397,6 +415,8 @@ export default function LotteryForecastView() {
     </section>
       : ready ? <>
         <Headline result={result} level={level} advanced={advanced} central={central} below={met === 0} forecast={forecast} />
+        <OddsShareCard forecast={forecast} result={result} central={central} level={level} advanced={advanced}
+          occupation={lookup.data?.occupation?.title || titleOf(state.soc)} area={lookup.data?.area?.name} />
         {!lookup.loading && forecast.fiscalYear === 2028 && isPreviewBaseline(meta.data?.releases?.[0]) &&
           <WagePreview release={lookup.data.release} current={ladder} salary={yearly} state={state} odds={central.odds} advanced={advanced} />}
         <section className="wage-section" aria-labelledby="forecast-levers-title">
@@ -421,7 +441,7 @@ export default function LotteryForecastView() {
         </ol>}
       </div>}
 
-    {capSubject && <Matrix result={result} central={central} level={ready ? level : null} advanced={ready ? advanced : null} />}
+    {capSubject && <Matrix result={result} central={central} level={ready ? level : shared?.level ?? null} advanced={ready ? advanced : shared?.advanced ?? null} shared={!ready && Boolean(shared)} />}
 
     <section className="wage-section" aria-labelledby="forecast-not-title">
       <h2 id="forecast-not-title">{t("What does not change your odds")}</h2>

@@ -130,6 +130,17 @@ salary below Level I is entered as Level I, as the rule allows when another wage
   prevailing-wage levels it reported. The page compares those wages with the reader's area.
   At most two uncached reads run at once; results are cached for 12 hours.
 
+**Share card.** Once an estimate is shown, the page draws a 1200 × 630 PNG card in the browser
+(`OddsShareCard.jsx`; text from `utils/oddsCard.js`, drawing in `utils/drawOddsCard.js`). The
+card shows the chance, the likely range, the chance at every level for the same degree, and the
+calculator's address. Readers can share the image (Web Share API, on phones), copy it, download it,
+or copy a link. The card and link never include the salary or employer. The occupation and area
+appear on the card only if the reader turns that on. The link is `/h1b-lottery-odds?shared=<level>-<us|other>`.
+Opening it shows that level and degree at today's estimate, marks the cell in the best-and-worst
+grid, and asks the visitor to enter their own job. The first change to the form removes `shared`
+from the URL. Shared links are `noindex`. Analytics events: `lottery_share` (`method`:
+share, copy_image, download or copy_link) and `lottery_share_open`.
+
 **Keeping it current.** Review `forecast` in `backend/data/h1b-lottery.json` when USCIS
 announces the FY 2028 registration (dates, fee), publishes FY 2027 selection counts (update
 `calibration.selections` and the scenarios), or when a fee rule changes. After the FY 2028

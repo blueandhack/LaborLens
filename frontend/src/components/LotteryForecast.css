@@ -97,11 +97,23 @@
 .forecast-timeline { margin-top: 14px; max-width: 80ch; }
 .forecast-method li { font-size: 14px; }
 
+.odds-share-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(220px, 1fr); gap: 20px; align-items: start; margin-top: 14px; }
+.odds-share-canvas { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; border: 1px solid var(--border-color-strong); border-radius: 8px; background: #14181a; }
+.odds-share-actions { display: grid; gap: 10px; align-content: start; }
+.odds-share-actions .btn { justify-content: center; }
+.odds-share-toggle { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text-secondary); cursor: pointer; }
+.odds-share-url { display: block; margin-top: 4px; overflow-wrap: anywhere; color: var(--text-primary); }
+.odds-share-status { margin: 0; min-height: 1.4em; font-size: 13px; color: var(--status-certified); }
+.forecast-shared { margin: 0 0 16px; padding: 14px 18px; border: 1px solid var(--border-color-strong); border-left: 4px solid var(--accent-secondary); border-radius: 8px; background: var(--surface); }
+.forecast-shared h2 { font-size: 16px; margin: 0 0 6px; }
+.forecast-shared p { margin: 0; color: var(--text-secondary); line-height: 1.6; }
+.forecast-shared strong { color: var(--text-primary); }
+
 @media (max-width: 1100px) {
   .forecast-levers { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px) {
-  .forecast-form, .forecast-headline { grid-template-columns: minmax(0, 1fr); }
+  .forecast-form, .forecast-headline, .odds-share-layout { grid-template-columns: minmax(0, 1fr); }
   .forecast-sliders { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {

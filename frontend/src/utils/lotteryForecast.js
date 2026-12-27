@@ -167,6 +167,7 @@ export function readOddsState(params) {
     situation: SITUATIONS.includes(params.get('situation')) ? params.get('situation') : 'cap',
     employer: (params.get('employer') || '').slice(0, 200),
     registrations: number('registrations'), selections: number('selections'),
+    shared: /^[1-4]-(us|other)$/.test(params.get('shared') || '') ? params.get('shared') : '',
   };
 }
 export function writeOddsState(state) {
@@ -180,6 +181,7 @@ export function writeOddsState(state) {
   if (state.employer) params.set('employer', state.employer);
   if (state.registrations) params.set('registrations', String(Math.round(state.registrations)));
   if (state.selections) params.set('selections', String(Math.round(state.selections)));
+  if (state.shared) params.set('shared', state.shared);
   return params;
 }
-export const ODDS_KEYS = ['soc', 'place', 'wage', 'unit', 'degree', 'situation', 'employer', 'registrations', 'selections'];
+export const ODDS_KEYS = ['soc', 'place', 'wage', 'unit', 'degree', 'situation', 'employer', 'registrations', 'selections', 'shared'];

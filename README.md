@@ -51,7 +51,7 @@
 | **Top H-1B sponsors** | `/employers/top-h1b-sponsors` | The 200 employers with the most H-1B filings in the last three calendar years, with median offered salary, top role, wage level III–IV share and PERM filings |
 | **Worksite map** | `/map` | Filings by state, metro, county, city and ZIP, with pan and zoom |
 | **H-1B lottery** | `/h1b-lottery` | USCIS cap registrations, selections and selection rates for each fiscal year since FY2021, with selection rounds and the FY2027 weighted lottery |
-| **Lottery odds** | `/h1b-lottery-odds` | An estimate of next year's H-1B lottery chance by wage level and U.S. master's, from occupation, worksite, salary and employer, with best and worst cases (a model, not USCIS data) |
+| **Lottery odds** | `/h1b-lottery-odds` | An estimate of next year's H-1B lottery chance by wage level and U.S. master's, from occupation, worksite, salary and employer, with best and worst cases and a shareable odds card (a model, not USCIS data) |
 | **USCIS H-1B decisions** | `/h1b-approvals` | Initial and continuing approvals and denials from the USCIS H-1B Employer Data Hub |
 | **I-140 statistics** | `/i140` | National USCIS Form I-140 counts |
 | **Wage levels** | `/wages` | OFLC Level I–IV prevailing wages by occupation and area, the level a salary meets, and H-1B lottery entries; each case page places its wages on these levels |

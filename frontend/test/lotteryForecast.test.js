@@ -83,7 +83,7 @@ test('employer wage percentiles split into levels', () => {
 
 test('page state round-trips through the URL and ignores bad values', () => {
   const state = readOddsState(new URLSearchParams('soc=15-1252&place=area:41940&wage=165000&degree=us&situation=exempt&employer=abc&registrations=250000&selections=100000'));
-  assert.deepEqual(state, { soc: '15-1252', place: 'area:41940', wage: 165000, unit: 'Year', degree: 'us', situation: 'exempt', employer: 'abc', registrations: 250000, selections: 100000 });
+  assert.deepEqual(state, { soc: '15-1252', place: 'area:41940', wage: 165000, unit: 'Year', degree: 'us', situation: 'exempt', employer: 'abc', registrations: 250000, selections: 100000, shared: '' });
   assert.deepEqual(readOddsState(writeOddsState(state)), state);
   const bad = readOddsState(new URLSearchParams('soc=abc&wage=-5&unit=Decade&degree=phd&situation=maybe'));
   assert.deepEqual([bad.soc, bad.wage, bad.unit, bad.degree, bad.situation], ['', null, 'Year', '', 'cap']);
