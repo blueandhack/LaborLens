@@ -8,6 +8,6 @@ try { initial = JSON.parse(document.getElementById('employer-bootstrap')?.textCo
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App initialEmployer={initial.employer} initialEmployers={initial.employers} />
+    <App initialEmployer={initial.employer} initialEmployers={initial.employers} initialSponsors={initial.sponsors} />
   </StrictMode>,
 )

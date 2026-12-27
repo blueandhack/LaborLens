@@ -343,6 +343,51 @@ async function sitemapEmployers(db) {
     return rows.sort((a, b) => b.total - a.total || a.slug.localeCompare(b.slug)).slice(0, SITEMAP_LIMIT);
 }
 
+// The top H-1B sponsors page: the employers with the most H-1B filings in the
+// last three calendar years, read from their profile snapshots. Only the largest
+// employers by all-year H-1B count are candidates, so it reads a bounded number of
+// snapshots; every listed employer has an indexable profile.
+const SPONSOR_LIMIT = 200, SPONSOR_CANDIDATES = 1500, SPONSOR_MIN_LEVELS = 10;
+async function topSponsors(db, { limit = SPONSOR_LIMIT, candidates = SPONSOR_CANDIDATES, now = new Date() } = {}) {
+    const from = recentFrom(now);
+    if (!await identitiesReady(db)) return { from, updatedAt: null, employers: [] };
+    const identities = await db.collection('employer_identities').find({ 'programs.h1b.count': { $gt: 0 } }, {
+        projection: { key: 1, keys: 1, name: 1, slug: 1, scope: 1, location: 1, programs: 1 },
+        sort: { 'programs.h1b.count': -1, searchKey: 1, _id: 1 }, limit: candidates, maxTimeMS: 10000 }).toArray();
+    const ids = identities.map(identity => cacheIdFor(identity));
+    const snapshots = new Map();
+    for (let start = 0; start < ids.length; start += 500) {
+        const rows = await db.collection('employer_profiles').find({ _id: { $in: ids.slice(start, start + 500) }, version: VERSION }, {
+            projection: { updatedAt: 1, 'summaries.h1b.timeline': 1, 'summaries.h1b.pay': 1, 'summaries.h1b.levels': 1,
+                'summaries.perm.timeline': 1, 'summaries.perm.pay': 1, 'summaries.pwd.timeline': 1 }, maxTimeMS: 30000 }).toArray();
+        for (const row of rows) snapshots.set(row._id, row);
+    }
+    const since = summary => (summary?.timeline || []).reduce((sum, row) => sum + (row._id >= from ? row.count : 0), 0);
+    const median = pay => pay?.median == null ? null : { median: pay.median, p25: pay.p25, p75: pay.p75, count: pay.count };
+    const employers = [];
+    let updatedAt = null;
+    for (const identity of identities) {
+        const snapshot = snapshots.get(cacheIdFor(identity)), summaries = snapshot?.summaries || {};
+        if (!snapshot || !summaries.h1b) continue;
+        const filings = { h1b: since(summaries.h1b), perm: since(summaries.perm), pwd: since(summaries.pwd) };
+        if (!filings.h1b || !isIndexable({ total: totalFilings(identity), recent: filings.h1b + filings.perm + filings.pwd })) continue;
+        const levels = summaries.h1b.levels?.from === from ? summaries.h1b.levels.counts || {} : null;
+        const known = levels ? [1, 2, 3, 4].reduce((sum, level) => sum + (levels[level] || 0), 0) : 0;
+        const pay = summaries.h1b.pay?.from === from ? summaries.h1b.pay : null;
+        const permPay = summaries.perm?.pay?.from === from ? summaries.perm.pay : null;
+        const title = pay?.titles?.[0];
+        employers.push({
+            name: identity.name, slug: identity.slug || slugFor(identity.key), location: identity.location || null, filings,
+            pay: median(pay), permPay: median(permPay),
+            title: title ? { title: title.title, count: title.count, median: title.median ?? null } : null,
+            upper: known >= SPONSOR_MIN_LEVELS ? { share: ((levels[3] || 0) + (levels[4] || 0)) / known, known } : null,
+        });
+        if (!updatedAt || snapshot.updatedAt > updatedAt) updatedAt = snapshot.updatedAt;
+    }
+    employers.sort((a, b) => b.filings.h1b - a.filings.h1b || a.name.localeCompare(b.name));
+    return { from, to: now.getUTCFullYear(), updatedAt, employers: employers.slice(0, limit).map((employer, index) => ({ rank: index + 1, ...employer })) };
+}
+
 // After the featured profiles, prepare missing summaries for the largest
 // employers until the time budget runs out, so coverage grows each night.
 // Existing summaries are left alone (they refresh when visited), except that
@@ -425,4 +470,4 @@ async function refreshFeatured(db, models, { signal, maxProfiles = 20, backfillM
     await onProgress({ event: 'profile-requests', ...requests, remaining: await db.collection('employer_profile_requests').countDocuments({}, { maxTimeMS: 5000 }) });
     await backfillProfiles(db, models, { signal, deadline, skip: attempted, onProgress });
 }
-module.exports = { isIndexable, recentFilings, recentFrom, INDEX_RULE, CONTENT_VERSION, idFor, slugFor, profileSlugFor, searchKey, publicEmployer, resolveIdentity, ensureEmployerIndexes, listEmployers, suggestions, refreshDirectory, profilePipeline, computeProfile, getProfile, refreshFeatured, refreshRequested, backfillProfiles, featuredEmployers, sitemapEmployers, clearEmployerProgram, cacheIdFor };
+module.exports = { topSponsors, isIndexable, recentFilings, recentFrom, INDEX_RULE, CONTENT_VERSION, idFor, slugFor, profileSlugFor, searchKey, publicEmployer, resolveIdentity, ensureEmployerIndexes, listEmployers, suggestions, refreshDirectory, profilePipeline, computeProfile, getProfile, refreshFeatured, refreshRequested, backfillProfiles, featuredEmployers, sitemapEmployers, clearEmployerProgram, cacheIdFor };

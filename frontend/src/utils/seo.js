@@ -1,6 +1,7 @@
 import { programs } from './programs.js';
 import { presentCase } from './casePresentation.js';
 import { employerHighlights, dollars, thousands } from './employerHighlights.js';
+import { SPONSORS_PATH, SPONSOR_KEYS, sponsorSummary } from './sponsors.js';
 
 export const SITE_ORIGIN = 'https://laborlens.fyi';
 export const SITE_NAME = 'LaborLens';
@@ -10,7 +11,7 @@ const SITE_ENTITIES = [
   { '@type': 'WebSite', '@id': `${SITE_ORIGIN}/#website`, url: SITE_ORIGIN + '/', name: SITE_NAME, alternateName: ['Labor Lens', 'laborlens.fyi'], publisher: { '@id': `${SITE_ORIGIN}/#organization` } },
   { '@type': 'Organization', '@id': `${SITE_ORIGIN}/#organization`, name: SITE_NAME, url: SITE_ORIGIN + '/', logo: SITE_ORIGIN + '/icon.png', sameAs: ['https://github.com/blueandhack/LaborLens'] },
 ];
-export const PUBLIC_PATHS = ['/', '/h1b', '/perm', '/processing-times', '/visa-bulletin', '/h1b-lottery', '/h1b-lottery-odds', '/h1b-approvals', '/i140', '/map', '/wages', '/employers', '/data', '/privacy/', '/terms/'];
+export const PUBLIC_PATHS = ['/', '/h1b', '/perm', '/processing-times', '/visa-bulletin', '/h1b-lottery', '/h1b-lottery-odds', '/h1b-approvals', '/i140', '/map', '/wages', '/employers', SPONSORS_PATH, '/data', '/privacy/', '/terms/'];
 export const SEARCH_RESULT_KEYS = ['company', 'employer', 'employerGroup', 'jobTitle', 'location', 'worksite', 'worksiteState', 'caseNumber', 'determinationYear', 'decisionYear', 'receivedYear', 'page', 'sort'];
 const searchPrograms = { '/': 'pwd', '/perm': 'perm', '/h1b': 'h1b' };
 const descriptions = {
@@ -30,15 +31,18 @@ export function getPageSEO(pathname, search = '') {
     || path === '/wages' && ['soc', 'place', 'wage', 'unit', 'year', 'ladder'].some(key => params.get(key))
     || path === '/processing-times' && ['type', 'filed', 'source'].some(key => params.get(key))
     || path === '/visa-bulletin' && ['category', 'country', 'pd'].some(key => params.get(key))
+    || path === SPONSORS_PATH && SPONSOR_KEYS.some(key => params.get(key))
     || path === '/h1b-lottery-odds' && ['soc', 'place', 'wage', 'unit', 'degree', 'situation', 'employer', 'registrations', 'selections'].some(key => params.get(key)));
   // The homepage leads with the brand so a search for the name finds it.
   const title = path === '/' && !filtered ? 'LaborLens: H-1B, PERM & Prevailing Wage Data Search' : program ? `${program === 'h1b' ? 'H1B Salary Database & LCA Search' : program === 'perm' ? 'PERM Database & Employer Case Search' : 'Prevailing Wage Determination Search'} | LaborLens`
-    : path === '/employers' ? 'Employer H1B, PERM & Wage Profiles | LaborLens' : path === '/map' ? 'H1B, PERM & Prevailing Wage Map by State and Metro | LaborLens' : path === '/h1b-lottery' ? 'H1B Lottery Results by Year: Registrations, Selections & Odds | LaborLens' : path === '/h1b-lottery-odds' ? 'FY2028 H1B Lottery Odds Calculator: Chance by Wage Level, Degree & Location | LaborLens' : path === '/h1b-approvals' ? 'H1B Approval & Denial Rates by Employer (USCIS Data) | LaborLens' : path === '/i140' ? 'I-140 Approval & Denial Rates, Pending Petitions and Visa Backlog | LaborLens' : path === '/wages' ? 'Prevailing Wage Level Checker: OFLC Level I–IV Wages by Occupation & Area | LaborLens' : path === '/processing-times' ? 'PERM & Prevailing Wage Processing Times: Where DOL Is Now | LaborLens' : path === '/visa-bulletin' ? 'Visa Bulletin Employment Dates & Green Card Timeline by Priority Date | LaborLens' : path === '/data' ? 'DOL Data Sources & Methodology | LaborLens'
+    : path === '/employers' ? 'Employer H1B, PERM & Wage Profiles | LaborLens' : path === SPONSORS_PATH ? 'Top H-1B Sponsors: Filings, Salaries & Green Card Activity | LaborLens' : path === '/map' ? 'H1B, PERM & Prevailing Wage Map by State and Metro | LaborLens' : path === '/h1b-lottery' ? 'H1B Lottery Results by Year: Registrations, Selections & Odds | LaborLens' : path === '/h1b-lottery-odds' ? 'FY2028 H1B Lottery Odds Calculator: Chance by Wage Level, Degree & Location | LaborLens' : path === '/h1b-approvals' ? 'H1B Approval & Denial Rates by Employer (USCIS Data) | LaborLens' : path === '/i140' ? 'I-140 Approval & Denial Rates, Pending Petitions and Visa Backlog | LaborLens' : path === '/wages' ? 'Prevailing Wage Level Checker: OFLC Level I–IV Wages by Occupation & Area | LaborLens' : path === '/processing-times' ? 'PERM & Prevailing Wage Processing Times: Where DOL Is Now | LaborLens' : path === '/visa-bulletin' ? 'Visa Bulletin Employment Dates & Green Card Timeline by Priority Date | LaborLens' : path === '/data' ? 'DOL Data Sources & Methodology | LaborLens'
       : ['/admin/data', '/import'].includes(path) ? 'Administration | LaborLens'
         : /^\/cases\/[a-f\d]{24}$/i.test(path) ? 'Case Disclosure | LaborLens' : 'Page Not Found | LaborLens';
   const description = path === '/' && !filtered
     ? 'LaborLens is a free search of public DOL prevailing wage determinations, H-1B LCA salaries, and PERM labor certifications by employer, job title, location, and case number.'
-    : program ? descriptions[program] : path === '/i140'
+    : program ? descriptions[program] : path === SPONSORS_PATH
+    ? 'The employers with the most H-1B filings in the last three years, with median offered salaries, the share at wage levels III and IV, and PERM green card filings, from DOL disclosures.'
+    : path === '/i140'
     ? 'USCIS Form I-140 statistics: petitions received, approved, denied and pending by quarter and EB-1, EB-2, NIW and EB-3 category, outcomes by year filed, and approved petitions awaiting a visa.'
     : path === '/h1b-lottery'
     ? 'H-1B cap lottery results for every year since FY2021: registrations submitted and eligible, registrations selected, selection rates, selection rounds and the FY2027 wage-weighted lottery, from USCIS.'
@@ -57,7 +61,7 @@ export function getPageSEO(pathname, search = '') {
     : path === '/data'
     ? 'Understand LaborLens H-1B, PERM, and prevailing wage data: DOL sources, historical coverage, reported wage periods, case dates, and validation.'
     : 'Research public U.S. Department of Labor H-1B LCA, PERM labor certification, and prevailing wage disclosure records with LaborLens.';
-  const indexable = Boolean((program || ['/data', '/employers', '/map', '/wages', '/processing-times', '/visa-bulletin', '/h1b-lottery', '/h1b-lottery-odds', '/h1b-approvals', '/i140'].includes(path)) && !filtered);
+  const indexable = Boolean((program || ['/data', '/employers', '/map', '/wages', '/processing-times', '/visa-bulletin', '/h1b-lottery', '/h1b-lottery-odds', '/h1b-approvals', '/i140', SPONSORS_PATH].includes(path)) && !filtered);
   return {
     title, description, canonical: indexable ? SITE_ORIGIN + path : null,
     robots: indexable ? 'index, follow' : 'noindex, follow',
@@ -91,6 +95,28 @@ export function getEmployerSEO(profile) {
     '@context': 'https://schema.org', '@type': 'WebPage', url: canonical, name: title, description,
     dateModified: profile.snapshotAt, isPartOf: { '@type': 'WebSite', name: 'LaborLens', url: SITE_ORIGIN },
   } : null };
+}
+
+// The ranking's title and description name its years and leading employers.
+export function getSponsorsSEO(ranking, search = '') {
+  const base = getPageSEO(SPONSORS_PATH, search);
+  const { count, leader } = sponsorSummary(ranking?.employers);
+  if (!leader) return { ...base, robots: 'noindex, follow', canonical: null, structuredData: null };
+  const rows = ranking.employers;
+  const names = rows.slice(0, 3).map(row => row.name);
+  const title = `Top ${count} H-1B Sponsors ${ranking.from}–${ranking.to}: Filings, Salaries & Green Cards | LaborLens`;
+  const description = `The ${count} employers with the most H-1B filings since ${ranking.from}, led by ${names.slice(0, -1).join(', ')} and ${names.at(-1)} (${leader.filings.h1b.toLocaleString('en-US')} filings). Median offered salaries, wage levels III–IV and PERM green card filings, from DOL disclosures.`;
+  if (base.robots !== 'index, follow') return { ...base, title, description };
+  const url = SITE_ORIGIN + SPONSORS_PATH;
+  return { ...base, title, description, structuredData: {
+    '@context': 'https://schema.org', '@graph': [
+      SITE_ENTITIES[0],
+      { '@type': 'WebPage', '@id': url, url, name: title, description, inLanguage: 'en', dateModified: ranking.updatedAt || undefined, isPartOf: { '@id': `${SITE_ORIGIN}/#website` }, mainEntity: { '@id': url + '#ranking' } },
+      { '@type': 'ItemList', '@id': url + '#ranking', name: `Top H-1B sponsors since ${ranking.from}`, numberOfItems: count, itemListOrder: 'https://schema.org/ItemListOrderDescending',
+        itemListElement: rows.slice(0, 50).map(row => ({ '@type': 'ListItem', position: row.rank, name: row.name, url: `${SITE_ORIGIN}/employers/${row.slug}` })) },
+      SITE_ENTITIES[1],
+    ],
+  } };
 }
 
 // Individual case pages are mostly one record's fields, which search engines

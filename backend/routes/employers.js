@@ -2,12 +2,12 @@ const express = require('express');
 const { readFile } = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
-const { getProfile, suggestions, publicEmployer, listEmployers, featuredEmployers, sitemapEmployers } = require('../services/employers');
+const { getProfile, suggestions, publicEmployer, listEmployers, featuredEmployers, sitemapEmployers, topSponsors } = require('../services/employers');
 let renderer;
-async function renderDocument(url, profile, employers) {
+async function renderDocument(url, profile, employers, sponsors) {
     renderer ||= import(pathToFileURL(path.resolve(__dirname, '../../frontend/dist-ssr/entry-server.js')).href);
     const [module, template] = await Promise.all([renderer, readFile(path.resolve(__dirname, '../../frontend/dist/profile-shell.html'), 'utf8')]);
-    return module.renderEmployerDocument(url, profile, template, employers);
+    return module.renderEmployerDocument(url, profile, template, employers, sponsors);
 }
 function createEmployerRoutes({ db, models, render = renderDocument }) {
     const api = express.Router(), pages = express.Router();
@@ -26,6 +26,19 @@ function createEmployerRoutes({ db, models, render = renderDocument }) {
                 : (await featuredEmployers(db(), 20)).map(publicEmployer);
             res.set('Cache-Control', 'public, max-age=30').json({ employers });
         } catch (error) { next(error); }
+    });
+    // The ranking reads up to 1,500 summaries, so each process reuses it for an hour.
+    let ranking = null;
+    const sponsors = () => {
+        if (!ranking || ranking.expires < Date.now()) {
+            const value = topSponsors(db());
+            ranking = { value, expires: Date.now() + 60 * 60 * 1000 };
+            value.catch(() => { if (ranking?.value === value) ranking = null; });
+        }
+        return ranking.value;
+    };
+    api.get('/top-sponsors', async (_req, res, next) => {
+        try { res.set('Cache-Control', 'public, max-age=300').json(await sponsors()); } catch (error) { next(error); }
     });
     api.get('/:slug', async (req, res, next) => {
         try {
@@ -54,6 +67,16 @@ function createEmployerRoutes({ db, models, render = renderDocument }) {
                 sitemap = { xml, expires: Date.now() + 60 * 60 * 1000 };
             }
             res.type('application/xml').set('Cache-Control', 'public, max-age=300').send(sitemap.xml);
+        } catch (error) { next(error); }
+    });
+    pages.get('/top-h1b-sponsors', async (req, res, next) => {
+        if (req.originalUrl.split('?')[0].endsWith('/')) return res.redirect(301, '/employers/top-h1b-sponsors');
+        try {
+            const ranking = await sponsors();
+            // Sorted or filtered views share the page; only the default view is indexed.
+            const indexable = ranking.employers.length > 0 && !req.originalUrl.includes('?');
+            res.type('html').set('Cache-Control', 'public, max-age=300').set('X-Robots-Tag', indexable ? 'index, follow' : 'noindex, follow')
+                .send(await render(req.originalUrl, null, null, ranking));
         } catch (error) { next(error); }
     });
     pages.get('/:slug', async (req, res, next) => {

@@ -18,6 +18,7 @@ const ROUTES = {
   '/h1b': () => caseSearch('h1b'),
   '/h1b-approvals': () => { const state = readUscisState(empty()); return [uscisOverviewURL(state), uscisEmployersURL(state), uscisBreakdownURL(state)]; },
   '/i140': () => ['/api/i140'],
+  '/employers/top-h1b-sponsors': () => ['/api/employers/top-sponsors'],
   '/processing-times': () => ['/api/processing-times'],
   '/visa-bulletin': () => ['/api/visa-bulletin', '/api/processing-times'],
   '/wages': () => ['/api/wages/meta'],

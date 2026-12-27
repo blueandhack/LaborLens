@@ -48,6 +48,7 @@
 | **Visa Bulletin** | `/visa-bulletin` | Employment-based cutoff dates by country of birth from USCIS's monthly filing charts (checked daily), how they moved, and a green card timeline for a priority date |
 | **Case details** | `/cases/:id` | Wage and date summaries, grouped disclosure fields, original source values and alternate records |
 | **Employers** | `/employers` | Employer identities merged across programs by normalized name, FEIN and USCIS tax ID |
+| **Top H-1B sponsors** | `/employers/top-h1b-sponsors` | The 200 employers with the most H-1B filings in the last three calendar years, with median offered salary, top role, wage level III–IV share and PERM filings |
 | **Worksite map** | `/map` | Filings by state, metro, county, city and ZIP, with pan and zoom |
 | **H-1B lottery** | `/h1b-lottery` | USCIS cap registrations, selections and selection rates for each fiscal year since FY2021, with selection rounds and the FY2027 weighted lottery |
 | **Lottery odds** | `/h1b-lottery-odds` | An estimate of next year's H-1B lottery chance by wage level and U.S. master's, from occupation, worksite, salary and employer, with best and worst cases (a model, not USCIS data) |

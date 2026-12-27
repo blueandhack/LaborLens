@@ -9,6 +9,7 @@ import H1bSearchView from './components/H1bSearchView';
 import DataGuide from './components/DataGuide';
 import EmployerProfile from './components/EmployerProfile';
 import EmployersView from './components/EmployersView';
+import TopSponsorsView from './components/TopSponsorsView';
 import NotFound from './components/NotFound';
 import PageSEO from './components/PageSEO';
 import SiteHeader from './components/SiteHeader';
@@ -94,6 +95,7 @@ function Application(props) {
                 {researchRoutes.map(([path, View]) => <Route key={path} path={path} element={<View />} />)}
                 <Route path="/data" element={<DataGuide />} />
                 <Route path="/employers" element={<EmployersView initialEmployers={props.initialEmployers} />} />
+                <Route path="/employers/top-h1b-sponsors" element={<TopSponsorsView initialSponsors={props.initialSponsors} />} />
                 <Route path="/employers/:slug" element={<EmployerProfile initialProfile={props.initialEmployer} />} />
                 <Route path="/admin/data" element={<div lang="en"><ImportView /></div>} />
                 <Route path="/import" element={<Navigate to="/admin/data" replace />} />

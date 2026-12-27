@@ -59,7 +59,7 @@ export default function EmployersView({ initialEmployers }) {
     requestAnimationFrame(() => document.querySelector('.employer-directory-heading')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }));
   };
   return <section className="employers-page">
-    <header className="employers-intro"><div><h1>{t("Employers")}</h1><p>{t("Explore H-1B, PERM, and prevailing wage records together, with reported wages, filing history, and original government sources.")}</p></div>
+    <header className="employers-intro"><div><h1>{t("Employers")}</h1><p>{t("Explore H-1B, PERM, and prevailing wage records together, with reported wages, filing history, and original government sources.")}</p><p className="employer-ranking-link"><Link to="/employers/top-h1b-sponsors">{t("See the top H-1B sponsors")} <span aria-hidden="true">→</span></Link></p></div>
       <EmployerFinder key={query} query={query} onSearch={value => { setSubmission(value ? { query: value } : null); update(value); }} />
     </header>
     <div className="employer-directory-heading"><div><h2>{query ? t("Matches for “{0}”", query) : t("Browse reported employers")}</h2><p>{t("Each employer combines its reported spellings across H-1B, PERM, and prevailing wage filings. Counts include all imported years.")}</p></div>

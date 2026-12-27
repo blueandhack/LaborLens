@@ -2,12 +2,12 @@ import { languages, LanguageContext } from '../i18n/language.js';
 import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import PageFinder from './PageFinder';
-import { FiSearch, FiChevronDown, FiGlobe, FiAward, FiBriefcase, FiCheckCircle, FiClipboard, FiDollarSign, FiFileText, FiMap, FiMenu, FiMoon, FiSun, FiTrendingUp, FiX, FiShuffle, FiPercent, FiClock, FiCalendar } from 'react-icons/fi';
+import { FiSearch, FiChevronDown, FiGlobe, FiAward, FiBriefcase, FiCheckCircle, FiClipboard, FiDollarSign, FiFileText, FiMap, FiMenu, FiMoon, FiSun, FiTrendingUp, FiX, FiShuffle, FiPercent, FiClock, FiCalendar, FiBarChart2 } from 'react-icons/fi';
 import { NAV_GROUPS, MENU_LINKS, activeNavItem, currentPageLabel } from '../utils/navigation.js';
 import './SiteHeader.css';
 import { prefetchRoute } from '../utils/prefetch';
 
-const ICONS = { '/': FiDollarSign, '/perm': FiFileText, '/h1b': FiClipboard, '/processing-times': FiClock, '/visa-bulletin': FiCalendar, '/h1b-lottery': FiShuffle, '/h1b-lottery-odds': FiPercent, '/h1b-approvals': FiCheckCircle, '/i140': FiAward, '/employers': FiBriefcase, '/map': FiMap, '/wages': FiTrendingUp };
+const ICONS = { '/': FiDollarSign, '/perm': FiFileText, '/h1b': FiClipboard, '/processing-times': FiClock, '/visa-bulletin': FiCalendar, '/h1b-lottery': FiShuffle, '/h1b-lottery-odds': FiPercent, '/h1b-approvals': FiCheckCircle, '/i140': FiAward, '/employers': FiBriefcase, '/employers/top-h1b-sponsors': FiBarChart2, '/map': FiMap, '/wages': FiTrendingUp };
 // Must match the small-screen breakpoint in SiteHeader.css.
 const COMPACT_QUERY = '(max-width: 959px)';
 

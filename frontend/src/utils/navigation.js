@@ -28,6 +28,7 @@ export const NAV_GROUPS = [
     id: 'explore', label: 'Explore',
     items: [
       { to: '/employers', label: 'Employers', description: 'One profile across every program', prefix: true },
+      { to: '/employers/top-h1b-sponsors', label: 'Top sponsors', description: 'Employers with the most H-1B filings in recent years' },
       { to: '/map', label: 'Map', description: 'Filings by state, county and city' },
       { to: '/wages', label: 'Wage levels', description: 'OFLC Level I–IV prevailing wages by occupation and area' },
     ],
@@ -64,7 +65,8 @@ const normalize = pathname => (pathname || '/').replace(/\/+$/, '') || '/';
 
 export function activeNavItem(pathname) {
   const path = normalize(pathname);
-  return NAV_ITEMS.find(item => item.prefix ? path === item.to || path.startsWith(item.to + '/') : path === item.to) || null;
+  // An exact page (the sponsors ranking) wins over a section prefix (employer profiles).
+  return NAV_ITEMS.find(item => path === item.to) || NAV_ITEMS.find(item => item.prefix && path.startsWith(item.to + '/')) || null;
 }
 
 // The label on the small-screen menu button, so readers always see where they are.

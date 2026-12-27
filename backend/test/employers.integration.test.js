@@ -236,6 +236,23 @@ test('employer directory, profiles and indexed worksite search preserve identity
         assert.equal((await snapshots.findOne({ _id: grownId })).content, 2);
         assert.equal((await snapshots.findOne({ _id: payId })).content, undefined);
     });
+    await t.test('the top sponsors ranking lists indexable employers by recent H-1B filings', async () => {
+        const { topSponsors } = require('../services/employers');
+        const year = new Date().getUTCFullYear();
+        const ranking = await topSponsors(connection.db);
+        assert.equal(ranking.from, year - 2); assert.equal(ranking.to, year);
+        const identity = await connection.db.collection('employer_identities').findOne({ keys: 'synthropic, inc.' });
+        assert.deepEqual(ranking.employers.map(row => row.slug), [identity.slug], 'small and inactive employers are left out');
+        const [row] = ranking.employers;
+        assert.equal(row.rank, 1);
+        assert(row.filings.h1b >= 30 && row.filings.h1b <= 120);
+        assert(row.pay.count >= 10 && row.pay.p25 <= row.pay.median && row.pay.median <= row.pay.p75);
+        assert.equal(typeof row.title.title, 'string');
+        // Snapshots from an older content version have no recent pay to show.
+        await connection.db.collection('employer_profiles').updateOne({ _id: cacheIdFor(identity) }, { $unset: { 'summaries.h1b.pay': '' } });
+        assert.equal((await topSponsors(connection.db)).employers[0].pay, null);
+        await computeProfile(connection.db, models, identity);
+    });
     await t.test('public API, canonical redirects and real missing-page status work together', async () => {
         const app = express(), routes = createEmployerRoutes({ db: () => connection.db, models, render: (url, profile) => `<html><title>${profile?.name || url}</title></html>` });
         app.use('/api/employers', routes.api); app.use('/employers', routes.pages);
@@ -254,6 +271,14 @@ test('employer directory, profiles and indexed worksite search preserve identity
             const alias = await fetch(base + '/employers/another-name--' + slug.slice(-24), { redirect: 'manual' }); assert.equal(alias.status, 301); assert.equal(alias.headers.get('location'), '/employers/' + slug);
             assert.equal((await fetch(base + '/employers/missing--' + '0'.repeat(24))).status, 404);
             assert.equal((await fetch(base + '/api/employers?q=a&q=b')).status, 400);
+            const ranking = await fetch(base + '/employers/top-h1b-sponsors');
+            assert.equal(ranking.status, 200); assert.equal(ranking.headers.get('x-robots-tag'), 'index, follow');
+            assert.match(await ranking.text(), /top-h1b-sponsors/);
+            assert.equal((await fetch(base + '/employers/top-h1b-sponsors?sort=pay')).headers.get('x-robots-tag'), 'noindex, follow', 'sorted views are not indexed');
+            const rankingTrailing = await fetch(base + '/employers/top-h1b-sponsors/', { redirect: 'manual' });
+            assert.equal(rankingTrailing.status, 301); assert.equal(rankingTrailing.headers.get('location'), '/employers/top-h1b-sponsors');
+            const rankingData = await (await fetch(base + '/api/employers/top-sponsors')).json();
+            assert.equal(rankingData.employers.length, 1);
             await connection.db.collection('discovery_state').updateOne({ _id: 'employers' }, { $set: { ready: false, building: true } });
             const pending = await fetch(base + '/employers/missing--' + '0'.repeat(24));
             assert.equal(pending.status, 503); assert.equal(pending.headers.get('retry-after'), '30');
