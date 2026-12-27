@@ -47,6 +47,12 @@ test('employer identities combine spelling variants, FEIN-linked renames and rev
         rows.push(...Array.from({ length: 3 }, (_, j) => record(program, 'meta platforms, inc.', j, { [programs[program].date]: new Date(2026, 0, j + 1),
             ...(program === 'h1b' ? {} : { [fein[program]]: '201665019', [zip[program]]: '94025' }) })));
         rows.push(record(program, 'tiny typo employer llc', 0, program === 'h1b' ? {} : { [fein[program]]: '20-1665019', [zip[program]]: '10001' }));
+        // H-1B LCAs report a FEIN too: two names that only file H-1Bs combine through it.
+        if (program === 'h1b') rows.push(
+            ...Array.from({ length: 6 }, (_, j) => record(program, 'ibm corporation', j, { EMPLOYER_FEIN: '13-0871985', EMPLOYER_POSTAL_CODE: '10504' })),
+            ...Array.from({ length: 2 }, (_, j) => record(program, 'international business machines corporation', j, { EMPLOYER_FEIN: '130871985', EMPLOYER_POSTAL_CODE: '10504-1722' })),
+            // HTML-escaped spellings are the same name.
+            record(program, 'jpmorgan chase & co.', 0), record(program, 'jpmorgan chase &amp; co.', 1));
         // The legal form must agree: an LLC does not merge with an Inc.
         rows.push(record(program, 'acme widgets llc', 0), record(program, 'acme widgets, inc.', 0));
         // A FEIN shared by many names is an umbrella (e.g. a university system), never a link.
@@ -99,6 +105,16 @@ test('employer identities combine spelling variants, FEIN-linked renames and rev
         assert(meta.grouping.evidence.every(item => item.url.startsWith('/cases/')));
         assert.equal((await findIdentity(connection.db, idFor('tiny typo employer llc'))).keys.length, 1);
         assert.equal((await findIdentity(connection.db, idFor('state university campus 1'))).keys.length, 1);
+    });
+    await t.test('H-1B FEINs and HTML-escaped spellings combine names', async () => {
+        const ibm = await findIdentity(connection.db, idFor('international business machines corporation'));
+        assert.deepEqual([...ibm.keys].sort(), ['ibm corporation', 'international business machines corporation']);
+        assert.equal(ibm.programs.h1b.count, 8);
+        assert.match(ibm.grouping.reason, /FEIN \(ending 1985\) and business ZIP code 10504/);
+        assert(ibm.grouping.evidence.some(item => item.title.startsWith('H-1B: ')));
+        const chase = await findIdentity(connection.db, idFor('jpmorgan chase &amp; co.'));
+        assert.deepEqual([...chase.keys].sort(), ['jpmorgan chase & co.', 'jpmorgan chase &amp; co.']);
+        assert.doesNotMatch(chase.name, /&amp;/i);
     });
     await t.test('a rename that predates FEINs combines through its USCIS tax ID and ZIP code', async () => {
         const salesforce = await findIdentity(connection.db, idFor('salesforce.com, inc.'));

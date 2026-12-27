@@ -38,24 +38,52 @@ test('identity names normalize spelling and abbreviations but keep the legal for
     assert.equal(nameKey('Tech Mahindra ( Americas),Inc.'), nameKey('tech mahindra (americas) inc'));
     assert.equal(nameKey('Ernst &Young U.S. LLP'), nameKey('ernst and young us llp'));
     assert.equal(nameKey('The Société Générale'), nameKey('societe generale'));
+    assert.equal(nameKey('JPMORGAN CHASE &AMP; CO.'), nameKey('JPMorgan Chase & Co.'));
+    assert.equal(nameKey('&quot;D.L. Lee & Sons Inc.&quot;'), nameKey('D.L. Lee and Sons, Inc.'));
+    assert.equal(nameKey('MACY&#39;S, INC.'), nameKey('Macys Inc'));
     assert.equal(nameKey('IBM India Pvt. Ltd.'), nameKey('ibm india private limited'));
     assert.notEqual(nameKey('Acme Widgets LLC'), nameKey('Acme Widgets, Inc.'));
     assert.notEqual(nameKey('Infosys BPM Limited'), nameKey('Infosys Limited'));
     assert.equal(normalizeFein('20-1665019'), '201665019');
     for (const invalid of ['000000000', '123456789', '12-34', null]) assert.equal(normalizeFein(invalid), null);
     const row = (name, fein, count, zips) => ({ nameKey: name, fein, count, zips });
-    const { links, umbrellas } = feinLinks([
+    const { links, unlinked } = feinLinks([
         row('facebook inc', '20-1665019', 1, ['94025']), row('facebook inc', '99-0000001', 0, []),
         row('meta platforms inc', '201665019', 500, ['94025']),
+        // A stray FEIN: another first word, another part of the country.
         row('typo inc', '201665019', 2, ['10001']),
-        row('big a inc', '30-0000001', 40, ['11111']), row('big b inc', '30-0000001', 30, ['22222']),
+        row('alpha inc', '30-0000001', 40, ['11111']), row('beta inc', '30-0000001', 30, ['22222']),
         row('fmr llc', '04-3532603', 3126, ['2210']), row('fmr llc dba fidelity investments', '043532603', 918, ['02210']),
         row('mostly other inc', '201665019', 3, ['94025']), row('mostly other inc', '40-0000001', 7, ['94025']),
-        ...Array.from({ length: 7 }, (_, i) => row(`campus ${i}`, '50-0000001', 3, ['33333'])),
+        // A rename that moved across town shares the ZIP area; a branch shares the first word.
+        row('grammarly inc', '45-1234567', 132, ['94111']), row('superhuman platform inc', '45-1234567', 69, ['94114']),
+        row('troon golf llc', '46-1234567', 63, ['85254']), row('troon golf llc at ballenisles country club inc', '46-1234567', 39, ['33418']),
+        // A public system: campuses share a FEIN but stay separate; the same institution's names join.
+        ...Array.from({ length: 7 }, (_, i) => row(`state university campus ${i + 1}`, '50-0000001', 3, ['33333'])),
+        row('university of maryland college park', '47-1234567', 564, ['20742']), row('towson university', '47-1234567', 125, ['21252']),
+        row('regents of university of maryland college park', '47-1234567', 5, ['20742']),
+        row('university of maryland', '47-1234567', 19, ['20742']),
+        row('maricopa unified school district 20', '48-1234567', 40, ['85138']), row('maricopa unified school district', '48-1234567', 35, ['85138']),
+        row('maricopa unified school district no 21', '48-1234567', 3, ['85138']),
     ]);
     const pairs = links.map(link => [link.a, link.b].sort().join(' + ')).sort();
-    assert.deepEqual(pairs, ['facebook inc + meta platforms inc', 'fmr llc + fmr llc dba fidelity investments'], 'volume without a shared ZIP is not a link');
-    assert.deepEqual(umbrellas.map(item => item.fein), ['500000001']);
+    assert.deepEqual(pairs, ['facebook inc + meta platforms inc', 'fmr llc + fmr llc dba fidelity investments', 'grammarly inc + superhuman platform inc',
+        'maricopa unified school district + maricopa unified school district 20', 'regents of university of maryland college park + university of maryland college park',
+        'troon golf llc + troon golf llc at ballenisles country club inc']);
+    assert.deepEqual(Object.fromEntries(links.map(link => [link.b, link.basis])), { 'facebook inc': 'zip', 'fmr llc dba fidelity investments': 'zip',
+        'superhuman platform inc': 'area', 'troon golf llc at ballenisles country club inc': 'name', 'maricopa unified school district': 'zip',
+        'regents of university of maryland college park': 'zip' });
+    assert.equal(unlinked, 1 + 1 + 6 + 2 + 1, 'stray, unrelated, campuses, other institutions and another district');
+});
+
+test('an identity of branch names is titled by their shared name', () => {
+    const { describeIdentity } = require('../services/employerIdentity');
+    const member = (name, count) => ({ _id: name, key: name.toLowerCase(), name, programs: { pwd: { count } } });
+    assert.equal(describeIdentity([member('BrightView Landscape Services, Inc. - Ocala, FL', 30), member('BrightView Landscape Services, Inc.- Richmond, VA', 25),
+        member('BrightView Landscape Services, Inc. - Austin', 20), member('BrightView Landscape Services, Inc.', 5)]).name, 'BrightView Landscape Services, Inc.');
+    assert.equal(describeIdentity([member('Hewlett-Packard Enterprise', 30), member('Hewlett Packard Enterprise', 20)]).name, 'Hewlett-Packard Enterprise');
+    assert.equal(describeIdentity([member('Acme - Austin', 30), member('Acme Corp', 20)]).name, 'Acme - Austin', 'two names are not a branch pattern');
+    assert.equal(describeIdentity([member('JPMORGAN CHASE &AMP; CO.', 30)]).name, 'JPMORGAN CHASE & CO.');
 });
 
 test('USCIS tax-ID links join renames but not campuses, peers, umbrellas or conflicting FEINs', () => {

@@ -36,7 +36,7 @@ const publicEmployer = row => ({ id: row._id, key: row.key, slug: row.slug || sl
 // Before an identity build includes a new name, it is its own identity.
 const singleIdentity = row => ({ ...row, slug: slugFor(row.key), keys: [row.key] });
 const cacheIdFor = identity => identity.keys?.length > 1 ? `${identity._id}:names:${identity.scope}` : identity._id;
-const GROUPING_POLICY = 'Related companies and subsidiaries with different names (for example a separate “Services” or “Consulting” entity) are not included. Identical or normalized names can still belong to different legal entities; compare case addresses and source disclosures.';
+const GROUPING_POLICY = 'Related companies and subsidiaries with their own employer identification number (for example a separate “Services” or “Consulting” entity) are not included. Identical or normalized names can still belong to different legal entities; compare case addresses and source disclosures.';
 let activeProfile = null;
 const DEFER_MS = 24 * 60 * 60 * 1000;
 const isTimeout = error => error?.code === 50 || error?.codeName === 'MaxTimeMSExpired' || /exceeded time limit/i.test(error?.message || '');
