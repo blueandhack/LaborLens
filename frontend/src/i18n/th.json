@@ -1740,5 +1740,12 @@
   "The link opens the calculator with your level and degree marked, so friends can compare and enter their own.": "ลิงก์จะเปิดเครื่องคำนวณพร้อมทำเครื่องหมายระดับและวุฒิการศึกษาของคุณ เพื่อให้เพื่อนเปรียบเทียบและกรอกข้อมูลของตัวเองได้",
   "Someone shared an estimate with you": "มีคนแชร์ค่าประมาณกับคุณ",
   "{0}: about {1} in the {2}, likely range {3}. Your chance depends on your own offer, so enter your occupation, worksite, salary and degree below to get yours.": "{0}: ประมาณ {1} ใน{2} ช่วงที่เป็นไปได้ {3} โอกาสของคุณขึ้นอยู่กับข้อเสนอของคุณเอง กรอกอาชีพ สถานที่ทำงาน เงินเดือน และวุฒิการศึกษาด้านล่างเพื่อดูค่าประมาณของคุณ",
-  "· shared": "· ที่แชร์มา"
+  "· shared": "· ที่แชร์มา",
+  "Related employers": "นายจ้างที่เกี่ยวข้อง",
+  "Each files under its own employer identification number (FEIN), so its cases are counted on its own profile, not here.": "แต่ละรายยื่นภายใต้หมายเลขประจำตัวนายจ้าง (FEIN) ของตนเอง จึงนับคดีไว้ในโปรไฟล์ของตนเอง ไม่ใช่ที่นี่",
+  "{0} imported cases": "นำเข้า {0} คดี",
+  "Shares FEIN ending {0} (public system)": "ใช้ FEIN ที่ลงท้ายด้วย {0} ร่วมกัน (ระบบสาธารณะ)",
+  "Same name, filed separately": "ชื่อเดียวกัน ยื่นแยกกัน",
+  "Same leading name, business ZIP code {0}": "ชื่อขึ้นต้นเหมือนกัน รหัสไปรษณีย์ธุรกิจ {0}",
+  "Matched from filing data, not a verified corporate relationship.": "จับคู่จากข้อมูลการยื่น ไม่ใช่ความสัมพันธ์ทางธุรกิจที่ได้รับการยืนยัน"
 }

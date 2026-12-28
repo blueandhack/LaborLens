@@ -23,6 +23,22 @@ const money = value => Number(value).toLocaleString('en-US', { style: 'currency'
 const caseURL = (program, employer, extra = {}) => (program === 'pwd' ? '/' : '/' + program) + '?' + new URLSearchParams({ ...(employer.groupId ? { employerGroup: employer.groupId, company: employer.name } : { employer: employer.key }), ...extra });
 const location = (value, t) => [value.city, value.state].filter(Boolean).join(', ') || t('Not reported');
 
+// Separate legal employers found related by the nightly identity build: one public
+// system's FEIN, the same name, or the same leading name at one business ZIP code.
+function RelatedEmployers({ related }) {
+  const t = useTranslation();
+  if (!related?.length) return null;
+  const reason = item => item.basis === 'fein' ? t("Shares FEIN ending {0} (public system)", item.feinEnding)
+    : item.basis === 'name' ? t("Same name, filed separately") : t("Same leading name, business ZIP code {0}", item.zip);
+  const filings = item => Object.values(item.programs || {}).reduce((sum, info) => sum + (info?.count || 0), 0);
+  return <section className="employer-related" aria-labelledby="employer-related-title">
+    <h2 id="employer-related-title">{t("Related employers")}</h2>
+    <p>{t("Each files under its own employer identification number (FEIN), so its cases are counted on its own profile, not here.")}</p>
+    <ul>{related.map(item => <li key={item.id}><Link to={'/employers/' + item.slug}>{item.name}</Link><small>{[item.location, t("{0} imported cases", number(filings(item))), reason(item)].filter(Boolean).join(' · ')}</small></li>)}</ul>
+    <p className="employer-related-note">{t("Matched from filing data, not a verified corporate relationship.")}</p>
+  </section>;
+}
+
 function RankedNames({ title, rows, locations = false }) {
   const t = useTranslation();
   return <section className="employer-ranked"><h3>{title}</h3><ol>{rows.map((row, index) => <li key={index}><span>{locations ? location(row._id, t) : row._id || t("Not reported")}</span><strong>{number(row.count)}</strong></li>)}</ol><p>{t("Most common reported values · imported cases")}</p></section>;
@@ -105,6 +121,7 @@ export default function EmployerProfile({ initialProfile }) {
         <p>{profile.grouping.policy}</p>
       </details>
     </aside> : <aside className="employer-identity-note"><strong>{t("Profile matches this reported name exactly.")}</strong><details><summary>{t("How names are grouped")}</summary><p>{t("Capitalization, punctuation, spacing, and abbreviated corporate words (Corp./Corporation, Inc./Incorporated) are ignored, and names that report the same employer FEIN, or the same USCIS petitioner tax ID and ZIP code (such as a former company name), are combined. No other variant of this name was found. Identical reported names can belong to different legal entities; compare the case addresses and source disclosures. {0}", <Link to="/employers">{t("Find another employer.")}</Link>)}</p></details></aside>}
+    <RelatedEmployers related={profile.related} />
     {profile.similarNames?.length > 0 && <aside className="employer-similar"><h2>{t("Similar employer names, kept separate")}</h2><ul>{profile.similarNames.map(item => <li key={item.id}><Link to={'/employers/' + item.slug}>{item.name}</Link><small> {t("· {0} imported cases", number(Object.values(item.programs).reduce((sum, info) => sum + info.count, 0)))}</small></li>)}</ul><p>{t("These are separate employers with similar names, not verified affiliations.")}</p></aside>}
     {!profile.ready && <div className="inline-notice employer-summary-pending" role="status"><p>{t("Detailed summaries are being prepared. You can browse this employer’s cases now.")}</p><button className="text-button" type="button" onClick={() => setAttempt(value => value + 1)}>{t("Refresh summary")}</button></div>}
     {['h1b', 'uscis', 'perm', 'pwd'].map(program => program === 'uscis' ? <EmployerUscis key={program} uscis={profile.uscis} /> : profile.summaries[program] ? <ProgramProfile key={program} employer={profile} program={program} summary={profile.summaries[program]} /> : <section className="employer-program employer-program-empty" id={program} key={program}><h2>{t("{0} records", programs[program].label)}</h2><p>{profile.programs[program]?.count ? t("A detailed summary for this program is being prepared.") : t("No cases for these filing names are currently listed in the imported data. Coverage is expanding, and a related company with a different name may file separately.")}</p><Link to={caseURL(program, profile)}>{t("Search {0} cases for {1}", programs[program].label, profile.groupId ? t("these names") : t("this name"))}</Link></section>)}

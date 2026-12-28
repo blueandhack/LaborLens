@@ -25,6 +25,13 @@ The canonical name is the reviewed group's name; otherwise, when three or more n
 
 Directory name suggestions normalize punctuation for discovery. Selecting a combined identity submits `employerGroup=<identity ID>`; a single-name identity submits `employer=<exact key>`. A member's ID is accepted as `employerGroup` too, so links stay valid when the canonical member changes. Typing a complete reviewed name still resolves to its identity. Explicit exact-name filters retain their original meaning. The autocomplete is debounced, cancellable, keyboard-accessible, limited to eight identities ranked by filing volume within two hundred indexed prefix candidates, and remains optional when suggestions cannot load.
 
+Related employers are listed, never combined. The identity build stores up to 8 per identity, for identities with at least 10 filings, strongest evidence first:
+- **Shared public-system FEIN**: institutions kept apart on one FEIN, in the same state (Towson University and the University of Maryland, College Park).
+- **Same name**: the same name apart from a legal form or a branch suffix (BrightView Landscape Services regions, each filing under its own FEIN).
+- **Same leading name and business ZIP code**: names that start with the same distinctive word and report one ZIP code on FEIN-bearing filings (Amazon.com Services, Amazon Web Services and Amazon Development Center in Seattle).
+
+Generic first words (`global`, `tech`, `law`, `dental`, place names, and islands that are one ZIP code such as Saipan) never count. Neither does a name or a word and ZIP shared by more than 16 identities, which points to a common name or a shared office building. Profiles read the related identities' current names and counts, label each with its evidence, and say that these are matches from filing data, not verified corporate relationships. A dry run on production data (December 2026) related about 8,500 identities, with about 1,400 list entries from public-system FEINs, 4,900 from names and 8,200 from ZIP codes.
+
 Counts describe imported applications, not workers, visa approvals, current vacancies, or sponsorship commitments. H-1B calendar-year history uses the last recorded action, which can be a later withdrawal. Wage minima/maxima are reported ranges rather than typical salaries; pay periods remain separate. A missing date, location, or wage is not inferred. Profiles show snapshot dates and coverage limitations. A zero can still be genuine: a foreign subsidiary (for example IBM India Private Limited) files H-1B LCAs but not PERM applications.
 
 ## Data preparation and refresh

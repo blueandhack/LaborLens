@@ -256,6 +256,18 @@ async function computeProfile(db, models, identity, { maxTimeMS = 12000, signal 
     return snapshot;
 }
 
+// Separate employers the identity build found related (see relatedIdentities), read
+// fresh so their names and counts match their own profiles.
+async function relatedEmployers(db, identity) {
+    const list = Array.isArray(identity.related) ? identity.related.filter(item => typeof item?.id === 'string') : [];
+    if (!list.length) return [];
+    const rows = await db.collection('employer_identities').find({ _id: { $in: list.map(item => item.id) } },
+        { projection: { key: 1, name: 1, slug: 1, programs: 1, location: 1, updatedAt: 1, keys: 1 }, maxTimeMS: 1000 }).toArray().catch(() => []);
+    const byId = new Map(rows.map(row => [row._id, row]));
+    return list.filter(item => byId.has(item.id)).map(item => ({ ...publicEmployer(byId.get(item.id)), basis: item.basis,
+        ...(item.zip ? { zip: item.zip } : {}), ...(item.feinEnding ? { feinEnding: item.feinEnding } : {}) }));
+}
+
 async function getProfile(db, models, slug, { refresh = true } = {}) {
     if (typeof slug !== 'string' || !/^[a-z0-9-]+--[a-f0-9]{24}$/.test(slug) || slug.length > 110) return null;
     const identity = await resolveIdentity(db, slug.slice(-24));
@@ -280,7 +292,8 @@ async function getProfile(db, models, slug, { refresh = true } = {}) {
         }
     }
     const summaries = Object.fromEntries(Object.entries(snapshot?.summaries || {}).filter(([program]) => identity.programs?.[program]?.count));
-    const similarNames = (await suggestions(db, display(identity.name).slice(0, 160))).filter(row => row.id !== identity._id);
+    const related = await relatedEmployers(db, identity);
+    const similarNames = (await suggestions(db, display(identity.name).slice(0, 160))).filter(row => row.id !== identity._id && !related.some(item => item.id === row.id));
     const combined = identity.keys.length > 1;
     const reportedNames = combined ? (await db.collection('employers').find({ _id: { $in: identity.keys.map(idFor) } }, { maxTimeMS: 1000 }).toArray())
         .sort((a, b) => identity.keys.indexOf(a.key) - identity.keys.indexOf(b.key))
@@ -288,7 +301,7 @@ async function getProfile(db, models, slug, { refresh = true } = {}) {
     // USCIS petition decisions are a small live lookup; a failure never blocks the profile.
     const uscis = await uscisForIdentity(db, identity.keys.map(idFor)).catch(error => { console.error('USCIS profile lookup failed:', error.message); return null; });
     const indexable = ready && isIndexable({ total: totalFilings(identity), recent: recentFilings(summaries) });
-    return { ...publicEmployer(identity), ready, indexable, summaries, similarNames, uscis, snapshotAt: snapshot?.updatedAt || null,
+    return { ...publicEmployer(identity), ready, indexable, summaries, related, similarNames, uscis, snapshotAt: snapshot?.updatedAt || null,
         ...(combined ? { reportedNames, grouping: { kind: identity.grouping?.kind || 'automatic', description: identity.grouping?.description || '',
             reason: identity.grouping?.reason || '', evidence: identity.grouping?.evidence || [], policy: GROUPING_POLICY } } : {}) };
 }

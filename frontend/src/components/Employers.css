@@ -45,6 +45,14 @@
 .employer-similar ul { display: flex; flex-wrap: wrap; gap: 12px 24px; list-style: none; padding: 0; margin: 0; font-size: 13px; }
 .employer-similar a { overflow-wrap: anywhere; }
 .employer-similar p { font-size: 12px; color: var(--text-secondary); margin: 0; }
+.employer-related { margin: 0 0 24px; padding: 16px 0 4px; border-top: 1px solid var(--border-color); }
+.employer-related h2 { font-size: 15px; margin: 0 0 4px; }
+.employer-related > p { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
+.employer-related ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 28px; list-style: none; padding: 0; margin: 0 0 12px; }
+.employer-related li { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 14px; }
+.employer-related a { overflow-wrap: anywhere; font-weight: 600; }
+.employer-related small { font-size: 12px; color: var(--text-secondary); }
+.employer-related .employer-related-note { font-size: 12px; }
 .employer-program { padding-block: 44px; border-bottom: 1px solid var(--border-color-strong); scroll-margin-top: 24px; min-width: 0; }
 .employer-program-heading { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; align-items: center; margin-bottom: 32px; }
 .employer-program-heading h2 { font-size: clamp(25px, 2vw, 34px); margin: 8px 0 12px; }

@@ -1740,5 +1740,12 @@
   "The link opens the calculator with your level and degree marked, so friends can compare and enter their own.": "El enlace abre la calculadora con tu nivel y tu título marcados, para que tus amigos comparen e ingresen los suyos.",
   "Someone shared an estimate with you": "Alguien compartió una estimación contigo",
   "{0}: about {1} in the {2}, likely range {3}. Your chance depends on your own offer, so enter your occupation, worksite, salary and degree below to get yours.": "{0}: alrededor de {1} en el {2}, rango probable {3}. Tu probabilidad depende de tu propia oferta: ingresa abajo tu ocupación, lugar de trabajo, salario y título para obtener la tuya.",
-  "· shared": "· compartida"
+  "· shared": "· compartida",
+  "Related employers": "Empleadores relacionados",
+  "Each files under its own employer identification number (FEIN), so its cases are counted on its own profile, not here.": "Cada uno presenta solicitudes con su propio número de identificación patronal (FEIN), por lo que sus casos se cuentan en su propio perfil, no aquí.",
+  "{0} imported cases": "{0} casos importados",
+  "Shares FEIN ending {0} (public system)": "Comparte el FEIN terminado en {0} (sistema público)",
+  "Same name, filed separately": "Mismo nombre, solicitudes por separado",
+  "Same leading name, business ZIP code {0}": "Mismo nombre inicial, código postal comercial {0}",
+  "Matched from filing data, not a verified corporate relationship.": "Coincidencia según los datos de las solicitudes; no es una relación corporativa verificada."
 }

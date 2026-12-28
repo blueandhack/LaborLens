@@ -52,7 +52,10 @@ test('employer identities combine spelling variants, FEIN-linked renames and rev
             ...Array.from({ length: 6 }, (_, j) => record(program, 'ibm corporation', j, { EMPLOYER_FEIN: '13-0871985', EMPLOYER_POSTAL_CODE: '10504' })),
             ...Array.from({ length: 2 }, (_, j) => record(program, 'international business machines corporation', j, { EMPLOYER_FEIN: '130871985', EMPLOYER_POSTAL_CODE: '10504-1722' })),
             // HTML-escaped spellings are the same name.
-            record(program, 'jpmorgan chase & co.', 0), record(program, 'jpmorgan chase &amp; co.', 1));
+            record(program, 'jpmorgan chase & co.', 0), record(program, 'jpmorgan chase &amp; co.', 1),
+            // Two legal employers of one company: their own FEINs, one business ZIP code.
+            ...Array.from({ length: 12 }, (_, j) => record(program, 'amazon.com services llc', j, { EMPLOYER_FEIN: '82-1234567', EMPLOYER_POSTAL_CODE: '98109' })),
+            ...Array.from({ length: 10 }, (_, j) => record(program, 'amazon web services, inc.', j, { EMPLOYER_FEIN: '91-1234567', EMPLOYER_POSTAL_CODE: '98109-5210' })));
         // The legal form must agree: an LLC does not merge with an Inc.
         rows.push(record(program, 'acme widgets llc', 0), record(program, 'acme widgets, inc.', 0));
         // A FEIN shared by many names is an umbrella (e.g. a university system), never a link.
@@ -115,6 +118,17 @@ test('employer identities combine spelling variants, FEIN-linked renames and rev
         const chase = await findIdentity(connection.db, idFor('jpmorgan chase &amp; co.'));
         assert.deepEqual([...chase.keys].sort(), ['jpmorgan chase & co.', 'jpmorgan chase &amp; co.']);
         assert.doesNotMatch(chase.name, /&amp;/i);
+    });
+    await t.test('separate FEINs of one company stay separate and are listed as related employers', async () => {
+        const [services, aws] = await Promise.all(['amazon.com services llc', 'amazon web services, inc.'].map(key => findIdentity(connection.db, idFor(key))));
+        assert.deepEqual([services.keys, aws.keys], [['amazon.com services llc'], ['amazon web services, inc.']]);
+        assert.deepEqual(services.related, [{ id: aws._id, basis: 'zip', zip: '98109' }]);
+        const profile = await getProfile(connection.db, models, services.slug, { refresh: false });
+        assert.deepEqual(profile.related.map(item => [item.name, item.slug, item.basis, item.zip, item.programs.h1b.count]),
+            [['AMAZON WEB SERVICES, INC.', aws.slug, 'zip', '98109', 10]]);
+        assert(!profile.similarNames.some(item => item.id === aws._id), 'a related employer is not repeated as a similar name');
+        const other = await getProfile(connection.db, models, slugFor('acme widgets llc'), { refresh: false });
+        assert.deepEqual(other.related, [], 'employers under the minimum filings are not related');
     });
     await t.test('a rename that predates FEINs combines through its USCIS tax ID and ZIP code', async () => {
         const salesforce = await findIdentity(connection.db, idFor('salesforce.com, inc.'));

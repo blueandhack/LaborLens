@@ -1740,5 +1740,12 @@
   "The link opens the calculator with your level and degree marked, so friends can compare and enter their own.": "链接会打开计算器并标出你的级别和学位，朋友可以对比并输入自己的情况。",
   "Someone shared an estimate with you": "有人与你分享了一个估算",
   "{0}: about {1} in the {2}, likely range {3}. Your chance depends on your own offer, so enter your occupation, worksite, salary and degree below to get yours.": "{0}：在 {2} 中约为 {1}，可能范围 {3}。你的概率取决于你自己的薪资报价，请在下方输入职业、工作地点、薪资和学位来获得你的估算。",
-  "· shared": "· 分享的"
+  "· shared": "· 分享的",
+  "Related employers": "相关雇主",
+  "Each files under its own employer identification number (FEIN), so its cases are counted on its own profile, not here.": "它们各自使用自己的雇主识别号（FEIN）提交申请，因此其案件计入各自的资料页，而不计入此处。",
+  "{0} imported cases": "已导入 {0} 个案件",
+  "Shares FEIN ending {0} (public system)": "共用尾号为 {0} 的 FEIN（公共系统）",
+  "Same name, filed separately": "名称相同，单独申报",
+  "Same leading name, business ZIP code {0}": "名称开头相同，营业邮编 {0}",
+  "Matched from filing data, not a verified corporate relationship.": "根据申报数据匹配，并非经核实的企业关系。"
 }

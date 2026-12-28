@@ -47,7 +47,7 @@ test('identity names normalize spelling and abbreviations but keep the legal for
     assert.equal(normalizeFein('20-1665019'), '201665019');
     for (const invalid of ['000000000', '123456789', '12-34', null]) assert.equal(normalizeFein(invalid), null);
     const row = (name, fein, count, zips) => ({ nameKey: name, fein, count, zips });
-    const { links, unlinked } = feinLinks([
+    const { links, unlinked, shared, zipsByName } = feinLinks([
         row('facebook inc', '20-1665019', 1, ['94025']), row('facebook inc', '99-0000001', 0, []),
         row('meta platforms inc', '201665019', 500, ['94025']),
         // A stray FEIN: another first word, another part of the country.
@@ -74,6 +74,46 @@ test('identity names normalize spelling and abbreviations but keep the legal for
         'superhuman platform inc': 'area', 'troon golf llc at ballenisles country club inc': 'name', 'maricopa unified school district': 'zip',
         'regents of university of maryland college park': 'zip' });
     assert.equal(unlinked, 1 + 1 + 6 + 2 + 1, 'stray, unrelated, campuses, other institutions and another district');
+    // Institutions kept apart on one FEIN are listed for related employers; stray FEINs are not.
+    assert.deepEqual(Object.fromEntries(shared.map(group => [group.fein, group.names])), {
+        500000001: Array.from({ length: 7 }, (_, i) => `state university campus ${i + 1}`),
+        471234567: ['university of maryland college park', 'towson university', 'university of maryland'],
+        481234567: ['maricopa unified school district 20', 'maricopa unified school district no 21'],
+    });
+    assert.deepEqual([...zipsByName.get('fmr llc')], ['02210']);
+});
+
+test('related employers list separate FEINs of one company, one name or one public system', () => {
+    const { relatedRecord, relatedIdentities } = require('../services/employerIdentity');
+    const zips = new Map([['amazon com services llc', ['98109']], ['amazon web services inc', ['98109', '20171']], ['amazon development center us inc', ['98109']],
+        ['amazon logistics inc', ['10001']], ['apple payments services llc', ['78727']], ['apple processing llc', ['78727']],
+        ['global systems inc', ['08837']], ['global tech llc', ['08837']], ['law offices of a', ['10001']], ['law offices of b', ['10001']]]);
+    const identity = (name, total, location = 'Seattle, WA', keys = [name]) => ({ id: name, record: relatedRecord({ _id: name, name, total, location }, keys, key => zips.get(key)) });
+    const rows = [
+        identity('Amazon.com Services LLC', 150000, 'Seattle, WA', ['amazon com services llc']), identity('Amazon Web Services, Inc.', 40000, 'Seattle, WA', ['amazon web services inc']),
+        identity('Amazon Development Center U.S., Inc.', 16000, 'Seattle, WA', ['amazon development center us inc']),
+        identity('Amazon Logistics, Inc.', 500, 'New York, NY', ['amazon logistics inc']),
+        identity('Apple Payments Services LLC', 75, 'Austin, TX', ['apple payments services llc']), identity('Apple Processing LLC', 9, 'Austin, TX', ['apple processing llc']),
+        identity('Global Systems Inc', 50, 'Edison, NJ', ['global systems inc']), identity('Global Tech LLC', 50, 'Edison, NJ', ['global tech llc']),
+        identity('Law Offices of A', 50, 'New York, NY', ['law offices of a']), identity('Law Offices of B', 50, 'New York, NY', ['law offices of b']),
+        identity('BrightView Landscape Services, Inc. - VA Beach', 90, 'Virginia Beach, VA'), identity('BrightView Landscape Services, Inc.', 183, 'Blue Bell, PA'),
+        identity('Brightview Landscape Services, Inc', 35, 'Blue Bell, PENNSYLVANIA'),
+        identity('Towson University', 495, 'Towson, MD'), identity('University of Maryland College Park', 3869, 'College Park, MD'),
+        identity('University of Maryland Global Campus', 300, 'Adelphi, MD'), identity('University of Maryland Campus Abroad', 20, 'Heidelberg, DE'),
+        identity('Other State University', 50, 'Dover, DE'),
+    ];
+    const related = relatedIdentities(rows.map(row => row.record), [{ fein: '471234567',
+        ids: ['Towson University', 'University of Maryland College Park', 'University of Maryland Global Campus', 'Other State University'] }]);
+    const peers = id => (related.get(id) || []).map(item => [item.id, item.basis, item.zip || item.feinEnding || ''].filter(Boolean).join(' · '));
+    assert.deepEqual(peers('Amazon.com Services LLC'), ['Amazon Web Services, Inc. · zip · 98109', 'Amazon Development Center U.S., Inc. · zip · 98109'],
+        'same first word and ZIP, largest first; another ZIP is not evidence');
+    assert.deepEqual(peers('Apple Payments Services LLC'), [], 'an identity under the minimum filings takes no part');
+    assert.deepEqual([peers('Global Systems Inc'), peers('Law Offices of A')], [[], []], 'generic first words are not a brand');
+    assert.deepEqual(peers('BrightView Landscape Services, Inc. - VA Beach'), ['BrightView Landscape Services, Inc. · name', 'Brightview Landscape Services, Inc · name']);
+    assert.deepEqual(peers('Towson University'), ['University of Maryland College Park · fein · 4567', 'University of Maryland Global Campus · fein · 4567'],
+        'one state system; another state on the FEIN is a stray');
+    assert.deepEqual(peers('Other State University'), []);
+    assert.equal(peers('University of Maryland Campus Abroad').length, 0, 'not on the FEIN, and institutions never relate by name or ZIP');
 });
 
 test('an identity of branch names is titled by their shared name', () => {

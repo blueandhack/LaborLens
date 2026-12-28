@@ -1740,5 +1740,12 @@
   "The link opens the calculator with your level and degree marked, so friends can compare and enter their own.": "Liên kết mở công cụ tính với bậc lương và bằng cấp của bạn được đánh dấu, để bạn bè so sánh và nhập thông tin của họ.",
   "Someone shared an estimate with you": "Có người đã chia sẻ một ước tính với bạn",
   "{0}: about {1} in the {2}, likely range {3}. Your chance depends on your own offer, so enter your occupation, worksite, salary and degree below to get yours.": "{0}: khoảng {1} trong {2}, khoảng có thể {3}. Cơ hội của bạn phụ thuộc vào lời mời làm việc của chính bạn, vì vậy hãy nhập nghề nghiệp, nơi làm việc, mức lương và bằng cấp bên dưới để nhận ước tính của bạn.",
-  "· shared": "· được chia sẻ"
+  "· shared": "· được chia sẻ",
+  "Related employers": "Nhà tuyển dụng liên quan",
+  "Each files under its own employer identification number (FEIN), so its cases are counted on its own profile, not here.": "Mỗi đơn vị nộp hồ sơ theo mã số định danh nhà tuyển dụng (FEIN) riêng, nên hồ sơ của họ được tính trên trang riêng, không phải ở đây.",
+  "{0} imported cases": "{0} hồ sơ đã nhập",
+  "Shares FEIN ending {0} (public system)": "Dùng chung FEIN kết thúc bằng {0} (hệ thống công lập)",
+  "Same name, filed separately": "Cùng tên, nộp riêng",
+  "Same leading name, business ZIP code {0}": "Cùng tên đầu, mã ZIP doanh nghiệp {0}",
+  "Matched from filing data, not a verified corporate relationship.": "Đối chiếu từ dữ liệu hồ sơ, không phải quan hệ doanh nghiệp đã được xác minh."
 }

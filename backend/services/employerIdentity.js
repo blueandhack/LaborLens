@@ -136,11 +136,11 @@ function feinLinks(rows) {
 }
 
 function linkFeins(byName) {
-    const byFein = new Map(), dominant = new Map();
+    const byFein = new Map(), dominant = new Map(), zipsByName = new Map(), shared = [];
     for (const [key, feins] of byName) {
         const total = [...feins.values()].reduce((sum, entry) => sum + entry.count, 0);
         for (const [fein, entry] of feins) if (entry.count / total >= FEIN_SHARE) {
-            dominant.set(key, fein);
+            dominant.set(key, fein); zipsByName.set(key, entry.zips);
             const list = byFein.get(fein) || [];
             list.push({ nameKey: key, ...entry }); byFein.set(fein, list);
         }
@@ -150,7 +150,7 @@ function linkFeins(byName) {
     for (const [fein, list] of byFein) {
         if (list.length < 2) continue;
         list.sort((a, b) => b.count - a.count || (a.nameKey < b.nameKey ? -1 : 1));
-        const [anchor, ...others] = list, kept = [anchor];
+        const [anchor, ...others] = list, kept = [anchor], apart = [];
         const zips = new Set(anchor.zips), areas = new Set([...anchor.zips].map(zip => zip.slice(0, 3)));
         for (const other of others) {
             const zip = [...other.zips].find(value => zips.has(value));
@@ -161,17 +161,23 @@ function linkFeins(byName) {
             const paired = member => institutional(member.nameKey) || institutional(other.nameKey);
             const joins = kept.every(member => !paired(member) || sameInstitution(member.nameKey, other.nameKey))
                 && (kept.some(paired) || Boolean(zip || area || word));
-            if (!joins) { unlinked++; continue; }
+            if (!joins) {
+                unlinked++;
+                // Another institution of a public system that files under the same FEIN.
+                if (institutional(other.nameKey) && kept.some(member => institutional(member.nameKey))) apart.push(other.nameKey);
+                continue;
+            }
             kept.push(other);
             for (const value of other.zips) { zips.add(value); areas.add(value.slice(0, 3)); }
             links.push({ a: anchor.nameKey, b: other.nameKey, fein, zip: zip || null, area: area ? area.slice(0, 3) : null,
                 basis: zip ? 'zip' : area ? 'area' : 'name', counts: [anchor.count, other.count],
                 examples: [...anchor.examples.slice(0, 1), ...other.examples.slice(0, 1)] });
         }
+        if (apart.length) shared.push({ fein, names: [anchor.nameKey, ...apart] });
     }
     // Strongest evidence first.
     links.sort((x, y) => Math.min(...y.counts) - Math.min(...x.counts) || (x.a + x.b < y.a + y.b ? -1 : 1));
-    return { links, unlinked, dominant };
+    return { links, unlinked, dominant, zipsByName, shared };
 }
 
 // Trailing legal forms, so "salesforce com" and "salesforce com inc" read as one name.
@@ -364,6 +370,82 @@ function describeIdentity(members, { links = [], reviewed = [] } = {}) {
     return identity;
 }
 
+// Related employers: separate identities that a reader of one should see. Different
+// FEINs are different legal employers, so these are listed, never combined:
+//  - fein: institutions of one public system that file under one FEIN, in one state
+//    (Towson University and the University of Maryland, College Park);
+//  - name: the same name apart from a legal form or a branch suffix (BrightView
+//    Landscape Services regions, each with its own FEIN; an Inc. and an LLC);
+//  - zip: names that start with the same distinctive word and report the same
+//    business ZIP code (Amazon.com Services, Amazon Web Services and Amazon
+//    Development Center in Seattle 98109).
+// Only identities with RELATED_MIN filings take part, and a name or word and ZIP
+// shared by more than MAX_PEERS identities is a common name or a shared office building.
+const RELATED_MIN = 10, MAX_RELATED = 8, MAX_PEERS = 16, MAX_SYSTEM = 200, MAX_RELATED_ZIPS = 24;
+// First words that say what a business does or where, not who it is.
+const GENERIC_WORDS = new Set(('a an and of for in on at to by my our your us usa america american americas united national nationwide international intl '
+    + 'global worldwide world universal general first new north south east west northern southern eastern western central mid midwest pacific atlantic '
+    + 'gulf coastal coast mountain valley great grand metro advanced applied integrated innovative innovation smart digital data tech techno technology '
+    + 'technologies info information software systems system solutions solution services service consulting consultants consultancy health healthcare '
+    + 'medical care group capital enterprise enterprises premier prime royal star sun best golden gold silver green blue red quality total pro one all '
+    + 'home family professional professionals premium elite express direct net web cloud cyber logic intelligent strategic dynamic creative modern '
+    + 'future next true alpha omega apex summit pinnacle peak ace saint st san santa los la el de mount mt fort lake river city county state '
+    + 'it is ai ny la sf tx ca nj ga fl il ma va '
+    // Professions, and islands that are a single ZIP code (Saipan 96950).
+    + 'law dental dentistry dr doctor doctors physicians pediatric pediatrics clinic pharmacy restaurant cafe hotel farm farms construction auto '
+    + 'insurance realty cpa associates partners office offices test saipan marianas guam tinian rota hawaii alaska puerto island islands').split(' '));
+const relatedBase = name => baseName(nameKey(display(name).split(BRANCH)[0].replace(/[\s,;:]+$/, '')));
+const stateOf = location => /,\s*([A-Za-z]{2})\s*$/.exec(String(location ?? ''))?.[1]?.toUpperCase() || null;
+// identity: as written by refreshIdentities; zipsFor(nameKey) gives a name's business ZIP codes.
+function relatedRecord(identity, memberKeys, zipsFor = () => null) {
+    const base = relatedBase(identity.name), zips = new Set();
+    for (const key of memberKeys) for (const zip of zipsFor(key) || []) { if (zips.size >= MAX_RELATED_ZIPS) break; zips.add(zip); }
+    return { id: identity._id, total: identity.total, base, word: firstWord(base), state: stateOf(identity.location),
+        institution: institutional(base), zips: [...zips] };
+}
+// records: relatedRecord rows; shared: [{ fein, ids }], the identities of one public system's FEIN.
+// Returns Map identity ID → [{ id, basis, zip?, feinEnding? }], strongest evidence first.
+function relatedIdentities(records, shared = []) {
+    const byId = new Map(records.filter(record => record.total >= RELATED_MIN).map(record => [record.id, record]));
+    const rank = { fein: 0, name: 1, zip: 2 }, found = new Map();
+    const add = (a, b, relation) => {
+        for (const [x, y] of [[a, b], [b, a]]) {
+            let peers = found.get(x.id);
+            if (!peers) found.set(x.id, peers = new Map());
+            const previous = peers.get(y.id);
+            if (!previous || rank[relation.basis] < rank[previous.basis]) peers.set(y.id, relation);
+        }
+    };
+    const pairs = (list, relation) => {
+        for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) if (list[i].id !== list[j].id) add(list[i], list[j], relation);
+    };
+    for (const group of shared) {
+        const members = [...new Set(group.ids)].map(id => byId.get(id)).filter(Boolean)
+            .sort((a, b) => b.total - a.total || (a.id < b.id ? -1 : 1)).slice(0, MAX_SYSTEM);
+        const states = new Map();
+        for (const member of members) { const state = member.state || '?'; states.set(state, [...(states.get(state) || []), member]); }
+        const unknown = states.get('?') || [];
+        for (const [state, list] of states) pairs(state === '?' ? list : [...list, ...unknown], { basis: 'fein', feinEnding: group.fein.slice(-4) });
+    }
+    const buckets = new Map();
+    const push = (key, record) => { const list = buckets.get(key); if (list) { if (list.length <= MAX_PEERS) list.push(record); } else buckets.set(key, [record]); };
+    for (const record of byId.values()) {
+        if (record.institution || record.word.length < 2 || GENERIC_WORDS.has(record.word)) continue;
+        push('n ' + record.base, record);
+        for (const zip of record.zips) push('z ' + record.word + ' ' + zip, record);
+    }
+    for (const [key, list] of buckets) {
+        if (list.length < 2 || list.length > MAX_PEERS) continue;
+        pairs(list, key[0] === 'n' ? { basis: 'name' } : { basis: 'zip', zip: key.slice(key.lastIndexOf(' ') + 1) });
+    }
+    const related = new Map();
+    for (const [id, peers] of found) {
+        related.set(id, [...peers].sort(([a, x], [b, y]) => rank[x.basis] - rank[y.basis] || byId.get(b).total - byId.get(a).total || (a < b ? -1 : 1))
+            .slice(0, MAX_RELATED).map(([peer, relation]) => ({ id: peer, ...relation })));
+    }
+    return related;
+}
+
 async function ensureIdentityIndexes(db) {
     await db.collection('employers').createIndex({ nameKey: 1, _id: 1 });
     await db.collection('employers').createIndex({ identity: 1 });
@@ -473,7 +555,7 @@ async function refreshIdentities(db, models, { signal, onProgress = () => {} } =
     await ensureIdentityIndexes(db);
     const backfilled = await backfillNameKeys(db, { signal });
     await onProgress({ event: 'identity-names', backfilled });
-    const { links, unlinked, dominant } = linkFeins(await collectFeinIndex(models, { signal }));
+    const { links, unlinked, dominant, zipsByName, shared } = linkFeins(await collectFeinIndex(models, { signal }));
     const buckets = await collectTaxIdRows(db, { signal });
     const tax = taxIdLinks(buckets, await nameActivity(db, buckets, { signal }), { dominantFein: dominant });
     const clusters = new Clusters();
@@ -489,6 +571,9 @@ async function refreshIdentities(db, models, { signal, onProgress = () => {} } =
     const reviewedByName = new Map(reviewedGroups.flatMap(group => group.keys.map(key => [nameKey(key), group])));
     const generation = randomUUID();
     const pending = new Map();
+    // Compact rows for related employers (see relatedIdentities), and the identities
+    // of names on a public system's shared FEIN.
+    const relatedRows = [], systemNames = new Map(shared.flatMap((group, index) => group.names.map(key => [key, index]))), systemIds = shared.map(() => new Set());
     let identityWrites = [], memberWrites = [], identities = 0, combined = 0;
     async function flush(force = false) {
         if (identityWrites.length && (force || identityWrites.length >= 500)) {
@@ -510,6 +595,8 @@ async function refreshIdentities(db, models, { signal, onProgress = () => {} } =
         for (const member of members) if (member.identity !== identity._id || member.identitySlug !== identity.slug) {
             memberWrites.push({ updateOne: { filter: { _id: member._id }, update: { $set: { identity: identity._id, identitySlug: identity.slug } } } });
         }
+        if (identity.total >= RELATED_MIN) relatedRows.push(relatedRecord(identity, keys, key => zipsByName.get(key)));
+        for (const key of keys) if (systemNames.has(key)) systemIds[systemNames.get(key)].add(identity._id);
         identities++; if (identity.keys.length > 1) combined++;
         await flush();
         if (identities % 50000 === 0) await onProgress({ event: 'identities', identities, combined });
@@ -529,6 +616,16 @@ async function refreshIdentities(db, models, { signal, onProgress = () => {} } =
     } finally { await cursor.close(); }
     for (const members of pending.values()) await emit(members);
     await flush(true);
+    const related = relatedIdentities(relatedRows, shared.map((group, index) => ({ fein: group.fein, ids: [...systemIds[index]] })));
+    relatedRows.length = 0;
+    let relatedWrites = [];
+    for (const [id, list] of related) {
+        relatedWrites.push({ updateOne: { filter: { _id: id }, update: { $set: { related: list, relatedGeneration: generation } } } });
+        if (relatedWrites.length >= 1000) { await db.collection('employer_identities').bulkWrite(relatedWrites, { ordered: false }); relatedWrites = []; }
+    }
+    if (relatedWrites.length) await db.collection('employer_identities').bulkWrite(relatedWrites, { ordered: false });
+    await db.collection('employer_identities').updateMany({ related: { $exists: true }, relatedGeneration: { $ne: generation } }, { $unset: { related: '', relatedGeneration: '' } });
+    await onProgress({ event: 'identity-related', identities: related.size });
     // Retire identities only after every name received its current identity.
     const retired = await db.collection('employer_identities').deleteMany({ generation: { $ne: generation } });
     await db.collection('discovery_state').updateOne({ _id: 'employer_identities' },
@@ -562,4 +659,4 @@ async function profileSlugs(db, keys) {
 }
 
 module.exports = { NAME_VERSION, decodeEntities, idFor, searchKey, slugFor, nameKey, normalizeFein, feinLinks, sameInstitution, institutional, taxIdLinks, baseName, nested, collectTaxIdRows, nameActivity, Clusters, describeIdentity,
-    ensureIdentityIndexes, backfillNameKeys, collectFeinIndex, linkFeins, refreshIdentities, findIdentity, identityForQuery, profileSlugs };
+    ensureIdentityIndexes, backfillNameKeys, collectFeinIndex, linkFeins, relatedRecord, relatedIdentities, refreshIdentities, findIdentity, identityForQuery, profileSlugs };

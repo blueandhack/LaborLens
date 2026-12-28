@@ -1740,5 +1740,12 @@
   "The link opens the calculator with your level and degree marked, so friends can compare and enter their own.": "링크를 열면 내 레벨과 학위가 표시된 계산기가 열려, 친구들이 비교하고 자신의 정보를 입력할 수 있습니다.",
   "Someone shared an estimate with you": "누군가 추정치를 공유했습니다",
   "{0}: about {1} in the {2}, likely range {3}. Your chance depends on your own offer, so enter your occupation, worksite, salary and degree below to get yours.": "{0}: {2}에서 약 {1}, 예상 범위 {3}. 확률은 본인의 제안에 따라 달라지므로, 아래에 직종, 근무지, 급여, 학위를 입력해 내 확률을 확인하세요.",
-  "· shared": "· 공유됨"
+  "· shared": "· 공유됨",
+  "Related employers": "관련 고용주",
+  "Each files under its own employer identification number (FEIN), so its cases are counted on its own profile, not here.": "각 고용주는 자체 고용주 식별 번호(FEIN)로 신청하므로, 해당 사례는 여기가 아니라 각자의 프로필에 집계됩니다.",
+  "{0} imported cases": "가져온 사례 {0}건",
+  "Shares FEIN ending {0} (public system)": "{0}(으)로 끝나는 FEIN 공유(공공 기관 체계)",
+  "Same name, filed separately": "같은 이름, 별도 신청",
+  "Same leading name, business ZIP code {0}": "같은 앞부분 이름, 사업장 우편번호 {0}",
+  "Matched from filing data, not a verified corporate relationship.": "신청 데이터로 연결한 것이며, 확인된 기업 관계는 아닙니다."
 }
